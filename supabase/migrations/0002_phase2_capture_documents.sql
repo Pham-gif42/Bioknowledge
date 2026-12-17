@@ -270,3 +270,7 @@ create policy "bk files update own" on storage.objects for update to authenticat
 drop policy if exists "bk files delete own" on storage.objects;
 create policy "bk files delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'files' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- API access for signed-in users (row-level security still applies).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;

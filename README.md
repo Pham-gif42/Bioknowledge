@@ -27,6 +27,7 @@ A connected workspace for scientific research, daily work and continuous learnin
 2. When the project is ready: **SQL Editor → New query**. Run each file in `supabase/migrations/` **in number order** — copy all of it, paste, press **Run**, wait for “Success”, then the next:
    - `0001_phase1_foundation.sql`
    - `0002_phase2_capture_documents.sql` (also creates the private `files` storage bucket)
+   - `0003_api_access_grants.sql` (lets the app reach the tables)
    Each file is safe to run again.
 3. **Project Settings → API** (or **Connect**). Copy:
    - the **Project URL** → this is `NEXT_PUBLIC_SUPABASE_URL`
