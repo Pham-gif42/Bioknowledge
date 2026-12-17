@@ -1,0 +1,102 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
+import type { Collection } from './types';
+
+/** A tiny global store (no extra dependency). */
+function createStore<T>(initial: T) {
+  let state = initial;
+  const subs = new Set<() => void>();
+  return {
+    get: () => state,
+    set(next: T | ((prev: T) => T)) {
+      state = typeof next === 'function' ? (next as (p: T) => T)(state) : next;
+      subs.forEach((fn) => fn());
+    },
+    subscribe(fn: () => void) {
+      subs.add(fn);
+      return () => {
+        subs.delete(fn);
+      };
+    },
+  };
+}
+
+function useStore<T>(store: ReturnType<typeof createStore<T>>): T {
+  return useSyncExternalStore(store.subscribe, store.get, store.get);
+}
+
+// ---------------------------------------------------------------------
+// Save status (shown in the top bar)
+// ---------------------------------------------------------------------
+export type SaveState = 'saved' | 'saving' | 'unsaved' | 'error' | 'offline';
+const saveStore = createStore<SaveState>('saved');
+export const setSaveState = (s: SaveState) => saveStore.set(s);
+export const useSaveState = () => useStore(saveStore);
+
+// ---------------------------------------------------------------------
+// Toasts
+// ---------------------------------------------------------------------
+export interface ToastMsg {
+  id: number;
+  text: string;
+  tone: 'info' | 'error';
+}
+const toastStore = createStore<ToastMsg[]>([]);
+let toastId = 0;
+export function toast(text: string, tone: 'info' | 'error' = 'info') {
+  const id = ++toastId;
+  toastStore.set((list) => [...list, { id, text, tone }]);
+  setTimeout(() => toastStore.set((list) => list.filter((t) => t.id !== id)), tone === 'error' ? 6000 : 3500);
+}
+export const useToasts = () => useStore(toastStore);
+
+// ---------------------------------------------------------------------
+// Dialogs: prompt / confirm, plus the app's shared editors
+// ---------------------------------------------------------------------
+export type DialogReq =
+  | {
+      kind: 'prompt';
+      title: string;
+      label?: string;
+      initial?: string;
+      placeholder?: string;
+      confirm?: string;
+      resolve: (v: string | null) => void;
+    }
+  | {
+      kind: 'confirm';
+      title: string;
+      message: string;
+      confirm?: string;
+      danger?: boolean;
+      resolve: (v: boolean) => void;
+    }
+  | { kind: 'collection'; collection?: Collection }
+  | { kind: 'quicknote'; collectionId?: string; tabId?: string; folderId?: string; parentPageId?: string }
+  | { kind: 'move'; pageId: string; placementId?: string; title: string };
+
+const dialogStore = createStore<DialogReq | null>(null);
+export const useDialog = () => useStore(dialogStore);
+export const closeDialog = () => dialogStore.set(null);
+
+export function promptText(o: Omit<Extract<DialogReq, { kind: 'prompt' }>, 'kind' | 'resolve'>) {
+  return new Promise<string | null>((resolve) => dialogStore.set({ ...o, kind: 'prompt', resolve }));
+}
+
+export function confirmAction(o: Omit<Extract<DialogReq, { kind: 'confirm' }>, 'kind' | 'resolve'>) {
+  return new Promise<boolean>((resolve) => dialogStore.set({ ...o, kind: 'confirm', resolve }));
+}
+
+export const openCollectionEditor = (collection?: Collection) => dialogStore.set({ kind: 'collection', collection });
+export const openQuickNote = (o: Omit<Extract<DialogReq, { kind: 'quicknote' }>, 'kind'> = {}) =>
+  dialogStore.set({ kind: 'quicknote', ...o });
+export const openMoveDialog = (o: Omit<Extract<DialogReq, { kind: 'move' }>, 'kind'>) =>
+  dialogStore.set({ kind: 'move', ...o });
+
+// ---------------------------------------------------------------------
+// Mobile navigation drawer
+// ---------------------------------------------------------------------
+const navStore = createStore(false);
+export const useNavOpen = () => useStore(navStore);
+export const setNavOpen = (v: boolean) => navStore.set(v);

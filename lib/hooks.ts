@@ -1,0 +1,72 @@
+'use client';
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import * as api from './api';
+import { toast } from './store';
+import { errorMessage } from './utils';
+
+export const useCollections = () => useQuery({ queryKey: ['collections'], queryFn: api.listCollections });
+export const useCollection = (id: string) => useQuery({ queryKey: ['collection', id], queryFn: () => api.getCollection(id) });
+export const useCollectionStats = () => useQuery({ queryKey: ['collection-stats'], queryFn: api.collectionStats });
+export const useTabs = (collectionId: string) =>
+  useQuery({ queryKey: ['tabs', collectionId], queryFn: () => api.listTabs(collectionId), enabled: Boolean(collectionId) });
+export const useFolders = (collectionId: string) =>
+  useQuery({ queryKey: ['folders', collectionId], queryFn: () => api.listFolders(collectionId), enabled: Boolean(collectionId) });
+export const usePlacements = (collectionId: string) =>
+  useQuery({ queryKey: ['placements', collectionId], queryFn: () => api.listPlacements(collectionId) });
+
+export const usePage = (id: string) => useQuery({ queryKey: ['page', id], queryFn: () => api.getPage(id) });
+export const useChildPages = (id: string) => useQuery({ queryKey: ['children', id], queryFn: () => api.listChildPages(id) });
+export const usePageTabs = (id: string) => useQuery({ queryKey: ['page-tabs', id], queryFn: () => api.listPageTabs(id) });
+export const useMemberships = (id: string) => useQuery({ queryKey: ['memberships', id], queryFn: () => api.listMemberships(id) });
+export const useItemTags = (id: string) => useQuery({ queryKey: ['item-tags', id], queryFn: () => api.listItemTags(id) });
+export const useAllTags = () => useQuery({ queryKey: ['tags'], queryFn: api.listTags });
+
+/** The editor's block is loaded once per tab and then owned by the editor. */
+export const useBlock = (tabId: string) =>
+  useQuery({ queryKey: ['block', tabId], queryFn: () => api.getBlock(tabId), staleTime: Infinity, gcTime: 0 });
+
+export const useRecentPages = () =>
+  useQuery({ queryKey: ['pages', 'recent'], queryFn: () => api.listPages({ order: 'last_opened_at' }) });
+export const useUpdatedPages = () =>
+  useQuery({ queryKey: ['pages', 'updated'], queryFn: () => api.listPages({ order: 'updated_at' }) });
+export const useFavoritePages = () =>
+  useQuery({ queryKey: ['pages', 'favorites'], queryFn: () => api.listPages({ order: 'updated_at', favorites: true, limit: 12 }) });
+
+export const useSettings = () => useQuery({ queryKey: ['settings'], queryFn: api.getSettings });
+export const useTrash = () => useQuery({ queryKey: ['trash'], queryFn: api.listTrash });
+export const useArchive = () => useQuery({ queryKey: ['archive'], queryFn: api.listArchive });
+export const useSearch = (q: string) =>
+  useQuery({ queryKey: ['search', q], queryFn: () => api.search(q), enabled: q.trim().length > 0 });
+
+/** Refresh every list after a change (the editor's own content is left alone). */
+export function useRefresh() {
+  const qc = useQueryClient();
+  return useCallback(
+    () =>
+      qc.invalidateQueries({
+        predicate: (q) => q.queryKey[0] !== 'block' && q.queryKey[0] !== 'bootstrap',
+      }),
+    [qc],
+  );
+}
+
+/** Run a change, refresh lists, and report errors as a toast. Returns true on success. */
+export function useAction() {
+  const refresh = useRefresh();
+  return useCallback(
+    async (fn: () => Promise<unknown>, success?: string) => {
+      try {
+        await fn();
+        await refresh();
+        if (success) toast(success);
+        return true;
+      } catch (e) {
+        toast(errorMessage(e), 'error');
+        return false;
+      }
+    },
+    [refresh],
+  );
+}
