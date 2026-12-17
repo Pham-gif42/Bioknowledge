@@ -11,6 +11,7 @@ import { placeInKindTab } from '@/lib/docs';
 import { CaptureDialog } from './capture/CaptureDialog';
 import { AddArticleDialog } from './library/AddArticleDialog';
 import { ItemPicker } from './ItemPicker';
+import { NewWorkDialog, SaveInsightDialog } from './journal/JournalDialogs';
 import { COLOR_SWATCHES, ICON_SUGGESTIONS } from '@/lib/constants';
 import { cn, safeUrl, textToDoc } from '@/lib/utils';
 import type { Collection } from '@/lib/types';
@@ -36,6 +37,10 @@ export function DialogHost() {
       return <AddArticleDialog collectionId={d.collectionId} start={d.start} />;
     case 'picker':
       return <ItemPicker title={d.title} types={d.types} exclude={d.exclude} resolve={d.resolve} />;
+    case 'newWork':
+      return <NewWorkDialog what={d.what} collectionId={d.collectionId} date={d.date} />;
+    case 'insight':
+      return <SaveInsightDialog text={d.text} sourceId={d.sourceId} citation={d.citation} href={d.href} suggestedTitle={d.suggestedTitle} />;
   }
 }
 
@@ -341,7 +346,7 @@ function MoveDialog({ req }: { req: Extract<DialogReq, { kind: 'move' }> }) {
     if (!collectionId) return;
     const ok = await act(async () => {
       if (!isPage) {
-        await placeInKindTab(req.pageId, collectionId, req.itemType === 'article' ? 'articles' : 'files');
+        await placeInKindTab(req.pageId, collectionId, req.itemType === 'article' ? 'articles' : req.itemType === 'file' ? 'files' : 'activities');
         return;
       }
       if (req.placementId) await api.movePlacement(req.placementId, collectionId, tabId || null, folderId || null);

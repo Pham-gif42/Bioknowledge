@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import * as api from './api';
 import * as docs from './docs';
+import * as journal from './journal';
 import type { ItemType } from './types';
 import { toast } from './store';
 import { errorMessage } from './utils';
@@ -93,3 +94,19 @@ export const useCollectionItems = (collectionId: string, type: ItemType) =>
 export const useRecentCaptures = () => useQuery({ queryKey: ['captures', 'recent'], queryFn: docs.recentCaptures });
 export const useRecentFiles = () => useQuery({ queryKey: ['files', 'recent'], queryFn: docs.recentFiles });
 export const useToRead = () => useQuery({ queryKey: ['articles', 'to-read'], queryFn: docs.toRead });
+
+// ---------------------------------------------------------------------
+// Phase 3
+// ---------------------------------------------------------------------
+export const useActivityTypes = () => useQuery({ queryKey: ['activity-types'], queryFn: journal.listActivityTypes, staleTime: 5 * 60_000 });
+export const useEntries = (range?: { from: string; to: string }) =>
+  useQuery({ queryKey: ['entries', range?.from ?? 'all', range?.to ?? 'all'], queryFn: () => journal.listEntries(range) });
+export const useEntry = (id: string) => useQuery({ queryKey: ['entry', id], queryFn: () => journal.getEntry(id) });
+export const useMeetings = (range?: { from: string; to: string }) =>
+  useQuery({ queryKey: ['meetings', range?.from ?? 'all', range?.to ?? 'all'], queryFn: () => journal.listMeetings(range) });
+export const useMeeting = (id: string) => useQuery({ queryKey: ['meeting', id], queryFn: () => journal.getMeeting(id) });
+export const useActions = (opts: { sourceId?: string; openOnly?: boolean } = {}) =>
+  useQuery({ queryKey: ['actions', opts.sourceId ?? 'all', Boolean(opts.openOnly)], queryFn: () => journal.listActions(opts) });
+export const useTemplates = (kind?: 'work_entry' | 'meeting') =>
+  useQuery({ queryKey: ['templates', kind ?? 'all'], queryFn: () => journal.listTemplates(kind) });
+export const useLinks = (itemId: string) => useQuery({ queryKey: ['links', itemId], queryFn: () => journal.listLinks(itemId) });

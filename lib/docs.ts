@@ -9,6 +9,7 @@ import { sb } from './supabase/client';
 import { currentUser, getBlock, listPageTabs, placeItem, saveBlock, createPage, addTagToItem, listItemTags } from './api';
 import { extractDoi, lookupDoi, lookupUrl, emptyMeta } from './metadata';
 import { textToDoc } from './utils';
+import { createEntry, createMeeting, isoDay } from './journal';
 import type {
   Annotation,
   Article,
@@ -542,6 +543,13 @@ export async function organizeCapture(c: Capture, collectionId: string): Promise
     if (c.personal_notes.trim() && !existing) await updateArticle(id, { personal_notes: c.personal_notes });
     await placeInKindTab(id, collectionId, 'articles');
     result = { id, type: 'article' };
+  } else if (c.source_type === 'meeting') {
+    // A meeting transcript becomes a meeting record; the transcript is kept as pasted.
+    const id = await createMeeting(c.title, { meeting_date: c.created_at.slice(0, 10), transcript: c.original_text, objective: c.personal_notes }, collectionId);
+    result = { id, type: 'meeting' };
+  } else if (c.source_type === 'work_update') {
+    const id = await createEntry(c.title, { entry_date: isoDay(new Date(c.created_at)), notes: c.original_text, observations: c.personal_notes }, collectionId);
+    result = { id, type: 'work_entry' };
   } else if (c.file_id && (c.source_type === 'file' || c.source_type === 'image' || !c.original_text.trim())) {
     await placeInKindTab(c.file_id, collectionId, 'files');
     result = { id: c.file_id, type: 'file' };

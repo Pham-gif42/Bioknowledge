@@ -10,7 +10,8 @@ import { confirmAction } from '@/lib/store';
 import { timeAgo } from '@/lib/utils';
 import { ITEM_ICON } from '@/lib/constants';
 
-const itemHref = (t: string, id: string) => (t === 'article' ? `/articles/${id}` : t === 'file' ? `/files/${id}` : t === 'capture' ? `/inbox?item=${id}` : `/go/${id}`);
+const itemHref = (t: string, id: string) =>
+  t === 'article' ? `/articles/${id}` : t === 'file' ? `/files/${id}` : t === 'capture' ? `/inbox?item=${id}` : t === 'work_entry' ? `/journal/${id}` : t === 'meeting' ? `/meetings/${id}` : `/go/${id}`;
 
 export function TrashView() {
   const [view, setView] = useState<'trash' | 'archive'>('trash');
@@ -93,7 +94,7 @@ function Trash() {
             </Group>
           )}
           {data.items.length > 0 && (
-            <Group title="Articles, files & captures">
+            <Group title="Articles, files, captures & journal">
               {data.items.map((it) => (
                 <Row
                   key={it.id}
@@ -168,7 +169,7 @@ function ArchiveList() {
         </Group>
       )}
       {data.items.length > 0 && (
-        <Group title="Articles, files & captures">
+        <Group title="Articles, files, captures & journal">
           {data.items.map((it) => (
             <Row
               key={it.id}

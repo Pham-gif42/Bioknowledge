@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Bot, Inbox, Library, X } from 'lucide-react';
 import { Button, Field, Input, Modal, PhaseBadge, Textarea } from '../ui';
 import { FileDrop } from '../shared';
+import { itemHref } from '../journal/LinkedItems';
 import { useCollections, useRefresh } from '@/lib/hooks';
 import * as docs from '@/lib/docs';
 import { closeDialog, toast } from '@/lib/store';
@@ -74,7 +75,7 @@ export function CaptureDialog({ source: initialSource, collectionId: initialColl
         await refresh();
         closeDialog();
         toast('Saved to the collection');
-        router.push(r.type === 'article' ? `/articles/${r.id}` : r.type === 'file' ? `/files/${r.id}` : `/pages/${r.id}`);
+        router.push(itemHref(r.type, r.id));
       } else {
         await refresh();
         closeDialog();

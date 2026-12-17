@@ -77,7 +77,9 @@ export type DialogReq =
   | { kind: 'move'; pageId: string; placementId?: string; title: string; itemType?: ItemType }
   | { kind: 'capture'; source?: CaptureSource; collectionId?: string }
   | { kind: 'article'; collectionId?: string; start?: 'doi' | 'url' | 'pdf' | 'manual' }
-  | { kind: 'picker'; title: string; types: ItemType[]; exclude?: string[]; resolve: (v: ItemSummary | null) => void };
+  | { kind: 'picker'; title: string; types: ItemType[]; exclude?: string[]; resolve: (v: ItemSummary | null) => void }
+  | { kind: 'newWork'; what: 'work_entry' | 'meeting'; collectionId?: string; date?: string }
+  | { kind: 'insight'; text: string; sourceId: string; citation: string; href: string; suggestedTitle: string };
 
 const dialogStore = createStore<DialogReq | null>(null);
 export const useDialog = () => useStore(dialogStore);
@@ -104,6 +106,11 @@ export const openAddArticle = (o: { collectionId?: string; start?: 'doi' | 'url'
 export function pickItem(o: { title: string; types: ItemType[]; exclude?: string[] }) {
   return new Promise<ItemSummary | null>((resolve) => dialogStore.set({ kind: 'picker', ...o, resolve }));
 }
+
+export const openNewWork = (o: { what: 'work_entry' | 'meeting'; collectionId?: string; date?: string }) =>
+  dialogStore.set({ kind: 'newWork', ...o });
+export const openSaveInsight = (o: { text: string; sourceId: string; citation: string; href: string; suggestedTitle: string }) =>
+  dialogStore.set({ kind: 'insight', ...o });
 
 // ---------------------------------------------------------------------
 // Mobile navigation drawer

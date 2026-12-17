@@ -8,7 +8,10 @@ import { Button, Field, Input, Loading, PhaseBadge, Segmented } from './ui';
 import { useAction, useCollections, useSettings } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import { sb } from '@/lib/supabase/client';
-import { openCollectionEditor } from '@/lib/store';
+import { openCollectionEditor, confirmAction, promptText } from '@/lib/store';
+import { useActivityTypes, useTemplates } from '@/lib/hooks';
+import * as journal from '@/lib/journal';
+import { Trash2, Plus } from 'lucide-react';
 
 export function SettingsView() {
   const router = useRouter();
@@ -88,12 +91,14 @@ export function SettingsView() {
         <p className="mt-2 text-xs text-muted">The order here is the order in the sidebar and on the dashboard.</p>
       </Card>
 
+      <ActivityTypesCard />
+      <TemplatesCard />
+
       <Card title="Coming in later phases">
         <ul className="grid gap-2 text-sm sm:grid-cols-2">
           {[
             ['Custom templates', 6],
             ['Tag management', 6],
-            ['Activity types', 3],
             ['Relationship types', 4],
             ['AI configuration & usage costs', 5],
             ['File storage overview', 6],
@@ -120,5 +125,109 @@ function Card({ title, action, children }: { title: string; action?: ReactNode; 
       </div>
       {children}
     </section>
+  );
+}
+
+function ActivityTypesCard() {
+  const act = useAction();
+  const { data: types = [] } = useActivityTypes();
+  const ids = types.map((t) => t.id);
+  return (
+    <Card
+      title="Work activity types"
+      action={
+        <Button
+          size="sm"
+          onClick={async () => {
+            const name = await promptText({ title: 'New activity type', label: 'Name', placeholder: 'e.g. Cell culture', confirm: 'Add' });
+            if (!name) return;
+            const icon = (await promptText({ title: 'Icon for this type', label: 'Emoji', initial: '📌', confirm: 'Save' })) ?? '📌';
+            act(() => journal.addActivityType(name, icon.slice(0, 8), '#A7BBA8', types.length + 1), 'Type added');
+          }}
+        >
+          <Plus className="h-4 w-4" /> Add type
+        </Button>
+      }
+    >
+      <ul className="divide-y divide-line rounded-xl border border-line">
+        {types.map((t, i) => (
+          <li key={t.id} className="flex items-center gap-2 px-3 py-2">
+            <input
+              type="color"
+              value={t.color}
+              onChange={(e) => act(() => journal.updateActivityType(t.id, { color: e.target.value }))}
+              className="h-6 w-6 cursor-pointer rounded border border-line bg-surface"
+              aria-label={`Colour for ${t.name}`}
+            />
+            <button
+              type="button"
+              className="text-lg"
+              aria-label={`Change icon for ${t.name}`}
+              onClick={async () => {
+                const icon = await promptText({ title: 'Icon', label: 'Emoji', initial: t.icon });
+                if (icon) act(() => journal.updateActivityType(t.id, { icon: icon.slice(0, 8) }));
+              }}
+            >
+              {t.icon}
+            </button>
+            <span className="min-w-0 flex-1 truncate text-sm text-ink">{t.name}</span>
+            <button
+              type="button"
+              className="rounded p-1.5 text-muted hover:bg-surface-2"
+              aria-label={`Rename ${t.name}`}
+              onClick={async () => {
+                const name = await promptText({ title: 'Rename activity type', initial: t.name });
+                if (name) act(() => journal.updateActivityType(t.id, { name }));
+              }}
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
+            <button type="button" className="rounded p-1.5 text-muted hover:bg-surface-2 disabled:opacity-30" disabled={i === 0} aria-label="Move up"
+              onClick={() => act(() => api.moveInList('activity_types', ids, i, -1))}>
+              <ArrowUp className="h-4 w-4" />
+            </button>
+            <button type="button" className="rounded p-1.5 text-muted hover:bg-surface-2 disabled:opacity-30" disabled={i === types.length - 1} aria-label="Move down"
+              onClick={() => act(() => api.moveInList('activity_types', ids, i, 1))}>
+              <ArrowDown className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              className="rounded p-1.5 text-muted hover:bg-surface-2"
+              aria-label={`Remove ${t.name}`}
+              onClick={async () => {
+                if (await confirmAction({ title: `Remove “${t.name}”?`, message: 'Entries with this type are kept; they just lose the type.', confirm: 'Remove', danger: true }))
+                  act(() => journal.deleteActivityType(t.id), 'Type removed');
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function TemplatesCard() {
+  const act = useAction();
+  const { data: templates = [] } = useTemplates();
+  return (
+    <Card title="Work Journal templates">
+      {templates.length === 0 ? (
+        <p className="text-sm text-muted">Open any work entry or meeting and choose “Save as template” from its menu. Templates appear when you create a new one.</p>
+      ) : (
+        <ul className="divide-y divide-line rounded-xl border border-line">
+          {templates.map((t) => (
+            <li key={t.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+              <span>{t.kind === 'meeting' ? '🗓️' : '🧰'}</span>
+              <span className="flex-1 truncate text-ink">{t.name}</span>
+              <button type="button" className="rounded p-1.5 text-muted hover:bg-surface-2" aria-label={`Delete template ${t.name}`} onClick={() => act(() => journal.deleteTemplate(t.id), 'Template deleted')}>
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

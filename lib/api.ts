@@ -113,7 +113,7 @@ export async function collectionStats(): Promise<Record<string, CollectionStat>>
 // ---------------------------------------------------------------------
 // Ordering helper: rewrite sort_order after moving one row up or down
 // ---------------------------------------------------------------------
-type Orderable = 'collections' | 'collection_tabs' | 'page_tabs' | 'folders' | 'collection_memberships';
+type Orderable = 'collections' | 'collection_tabs' | 'page_tabs' | 'folders' | 'collection_memberships' | 'activity_types';
 
 export async function moveInList(table: Orderable, ids: string[], index: number, dir: -1 | 1) {
   const target = index + dir;

@@ -33,12 +33,17 @@ import {
   useRecentFiles,
   useToRead,
   useRefresh,
+  useActions,
+  useEntries,
+  useMeetings,
 } from '@/lib/hooks';
+import { ActionList } from '../journal/ActionList';
+import * as journal from '@/lib/journal';
 import { ReadingBadge, authorLine } from '../shared';
 import { fileIcon, uploadMany } from '../library/LibraryView';
 import { CAPTURE_SOURCES } from '@/lib/constants';
 import * as api from '@/lib/api';
-import { openAddArticle, openCapture, openCollectionEditor, openQuickNote, toast } from '@/lib/store';
+import { openAddArticle, openCapture, openCollectionEditor, openNewWork, openQuickNote, toast } from '@/lib/store';
 import { WIDGETS } from '@/lib/constants';
 import { cn, safeUrl, timeAgo } from '@/lib/utils';
 import type { DashboardPrefs, PageRow } from '@/lib/types';
@@ -99,8 +104,8 @@ function QuickActions() {
     { label: 'Upload a PDF', icon: <Upload className="h-5 w-5" />, onClick: () => pdfInput.current?.click() },
     { label: 'Capture an article', icon: <FileText className="h-5 w-5" />, onClick: () => openAddArticle() },
     { label: 'Capture AI conversation', icon: <MessageSquareText className="h-5 w-5" />, onClick: () => openCapture({ source: 'ai_chatgpt' }) },
-    { label: 'Record a meeting', icon: <Users className="h-5 w-5" />, phase: 3 },
-    { label: 'Add work activity', icon: <NotebookPen className="h-5 w-5" />, phase: 3 },
+    { label: 'Record a meeting', icon: <Users className="h-5 w-5" />, onClick: () => openNewWork({ what: 'meeting' }) },
+    { label: 'Add work activity', icon: <NotebookPen className="h-5 w-5" />, onClick: () => openNewWork({ what: 'work_entry' }) },
     { label: 'Create knowledge map', icon: <Share2 className="h-5 w-5" />, phase: 4 },
     { label: 'Ask AI', icon: <Bot className="h-5 w-5" />, phase: 5 },
   ];
@@ -246,7 +251,81 @@ function Widget({ id }: { id: string }) {
   if (id === 'recent_captures') return <CapturesWidget title={def.label} />;
   if (id === 'recent_uploads') return <UploadsWidget title={def.label} />;
   if (id === 'to_read') return <ToReadWidget title={def.label} />;
+  if (id === 'recent_meetings') return <MeetingsWidget title={def.label} />;
+  if (id === 'daily_work') return <DailyWorkWidget title={def.label} />;
+  if (id === 'followups') return <FollowupsWidget title={def.label} />;
   return null;
+}
+
+function MeetingsWidget({ title }: { title: string }) {
+  const { data = [], isPending } = useMeetings();
+  return (
+    <WidgetCard title={title}>
+      {isPending ? (
+        <Loading />
+      ) : !data.length ? (
+        <p className="px-2 py-3 text-sm text-muted">No meetings recorded yet.</p>
+      ) : (
+        data.slice(0, 6).map((m) => (
+          <Link key={m.id} href={`/meetings/${m.id}`} className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm hover:bg-surface-2">
+            <span>🗓️</span>
+            <span className="min-w-0 flex-1 truncate text-ink">{m.title}</span>
+            <span className="shrink-0 text-xs text-muted">{journal.dayLabel(m.meeting_date, { day: 'numeric', month: 'short' })}</span>
+          </Link>
+        ))
+      )}
+    </WidgetCard>
+  );
+}
+
+function DailyWorkWidget({ title }: { title: string }) {
+  const today = journal.isoDay();
+  const { data = [], isPending } = useEntries();
+  const recent = data.filter((e) => e.entry_date >= journal.addDays(today, -6)).slice(0, 6);
+  return (
+    <WidgetCard title={title}>
+      {isPending ? (
+        <Loading />
+      ) : !recent.length ? (
+        <p className="px-2 py-3 text-sm text-muted">
+          Nothing logged this week.{' '}
+          <button type="button" className="text-accent underline" onClick={() => openNewWork({ what: 'work_entry' })}>
+            Log an activity
+          </button>
+        </p>
+      ) : (
+        recent.map((e) => (
+          <Link key={e.id} href={`/journal/${e.id}`} className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm hover:bg-surface-2">
+            <span>{e.type_icon ?? '🧰'}</span>
+            <span className="min-w-0 flex-1 truncate text-ink">{e.title}</span>
+            <span className="shrink-0 text-xs text-muted">{e.entry_date === today ? 'today' : journal.dayLabel(e.entry_date, { weekday: 'short' })}</span>
+          </Link>
+        ))
+      )}
+    </WidgetCard>
+  );
+}
+
+function FollowupsWidget({ title }: { title: string }) {
+  const { data = [], isPending } = useActions({ openOnly: true });
+  return (
+    <WidgetCard title={title}>
+      {isPending ? (
+        <Loading />
+      ) : !data.length ? (
+        <p className="px-2 py-3 text-sm text-muted">No open follow-ups.</p>
+      ) : (
+        <div className="px-1 pb-1">
+          <ActionList actions={data.slice(0, 6)} showSource allowAdd={false} />
+          {data.length > 6 && (
+            <Link href="/journal?view=actions" className="mt-2 block px-1 text-xs text-accent hover:underline">
+              See all {data.length}
+            </Link>
+          )}
+        </div>
+      )}
+    </WidgetCard>
+  );
 }
 
 function CapturesWidget({ title }: { title: string }) {

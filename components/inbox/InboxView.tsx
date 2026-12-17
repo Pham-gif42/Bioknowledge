@@ -8,6 +8,7 @@ import { Archive, Bot, ExternalLink, FolderInput, Inbox, Plus, Search, Trash2 } 
 import { Button, EmptyState, Input, Loading, Modal, PhaseBadge } from '../ui';
 import { AutoSaveText } from '../shared';
 import { TagRow } from '../pages/TagRow';
+import { itemHref } from '../journal/LinkedItems';
 import { useAction, useCaptures, useCollections, useFile } from '@/lib/hooks';
 import * as docs from '@/lib/docs';
 import * as api from '@/lib/api';
@@ -289,7 +290,7 @@ function OrganizeDialog({ items, onClose, onDone }: { items: Capture[]; onClose:
       toast(items.length === 1 ? 'Organised' : `Organised ${items.length - failed} of ${items.length}`);
       onDone();
       const one = last as { id: string; type: string } | null;
-      if (items.length === 1 && one) router.push(one.type === 'article' ? `/articles/${one.id}` : one.type === 'file' ? `/files/${one.id}` : `/pages/${one.id}`);
+      if (items.length === 1 && one) router.push(itemHref(one.type, one.id));
     }
   }
 
@@ -325,6 +326,7 @@ function OrganizeDialog({ items, onClose, onDone }: { items: Capture[]; onClose:
         <ul className="space-y-1 text-muted">
           <li>• Notes, conversations, transcripts and web text become a <b className="text-ink">page</b>.</li>
           <li>• Articles and DOIs become an <b className="text-ink">article</b> (details looked up automatically).</li>
+          <li>• Meeting transcripts become a <b className="text-ink">meeting record</b>; work updates become a <b className="text-ink">Work Journal entry</b>.</li>
           <li>• Files are <b className="text-ink">linked</b> to the collection — stored once.</li>
         </ul>
         <p className="text-xs text-muted">The original capture stays in the Inbox under “Organized”, unchanged.</p>

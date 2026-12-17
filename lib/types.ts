@@ -114,7 +114,7 @@ export interface UserSettings {
 }
 
 export interface SearchHit {
-  kind: 'collection' | 'page' | 'content' | 'article' | 'file' | 'capture';
+  kind: 'collection' | 'page' | 'content' | 'article' | 'file' | 'capture' | 'work' | 'meeting';
   id: string;
   title: string;
   snippet: string | null;
@@ -223,4 +223,84 @@ export interface ItemSummary {
   deleted_at: string | null;
   archived_at: string | null;
   updated_at: string;
+}
+
+// ---------------------------------------------------------------------
+// Phase 3 — Work Journal & meetings
+// ---------------------------------------------------------------------
+export type WorkStatus = 'planned' | 'ongoing' | 'completed' | 'on_hold';
+export type ActionStatus = 'open' | 'in_progress' | 'done' | 'cancelled';
+export type Priority = 'low' | 'normal' | 'high';
+
+export interface ActivityType {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  sort_order: number;
+}
+
+export interface CustomField {
+  label: string;
+  value: string;
+}
+
+export interface WorkEntry extends ItemBase {
+  is_favorite: boolean;
+  entry_date: string;
+  activity_type_id: string | null;
+  status: WorkStatus;
+  objective: string;
+  notes: string;
+  progress: string;
+  observations: string;
+  findings: string;
+  decisions: string;
+  challenges: string;
+  open_questions: string;
+  next_steps: string;
+  custom_fields: CustomField[];
+  type_name: string | null;
+  type_icon: string | null;
+  type_color: string | null;
+}
+
+export interface Meeting extends ItemBase {
+  is_favorite: boolean;
+  meeting_date: string;
+  start_time: string;
+  participants: string[];
+  objective: string;
+  transcript: string;
+  discussion: string;
+  key_takeaways: string;
+  decisions: string;
+  open_questions: string;
+}
+
+export interface ActionItem {
+  id: string;
+  description: string;
+  due_date: string | null;
+  status: ActionStatus;
+  priority: Priority;
+  responsible: string;
+  source_item_id: string | null;
+  completed_at: string | null;
+  created_at: string;
+  source?: { id: string; item_type: ItemType; title: string } | null;
+}
+
+export interface WorkTemplate {
+  id: string;
+  name: string;
+  kind: 'work_entry' | 'meeting';
+  data: Record<string, unknown>;
+}
+
+export interface LinkedItem {
+  linkId: string;
+  relation: string;
+  direction: 'out' | 'in';
+  item: { id: string; item_type: ItemType; title: string; deleted_at: string | null };
 }

@@ -19,7 +19,7 @@ export const TAB_KINDS: Record<TabKind, { label: string; phase?: number; blurb: 
     blurb: 'Scientific publications and online articles linked to this collection — captured by URL, DOI or PDF.',
   },
   files: { label: 'Files', blurb: 'PDFs, spreadsheets and other documents, stored once and linked here.' },
-  activities: { label: 'Activities', phase: 3, blurb: 'Work Journal entries and meetings related to this collection.' },
+  activities: { label: 'Activities', blurb: 'Work Journal entries and meetings related to this collection.' },
   connections: {
     label: 'Connections',
     phase: 4,
@@ -57,9 +57,9 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'recent_captures', label: 'Recently captured information' },
   { id: 'recent_uploads', label: 'Recently uploaded documents' },
   { id: 'to_read', label: 'Articles to read' },
-  { id: 'recent_meetings', label: 'Recent meetings', phase: 3 },
-  { id: 'daily_work', label: 'Daily work activities', phase: 3 },
-  { id: 'followups', label: 'Outstanding follow-up actions', phase: 3 },
+  { id: 'recent_meetings', label: 'Recent meetings' },
+  { id: 'daily_work', label: 'Daily work activities' },
+  { id: 'followups', label: 'Outstanding follow-up actions' },
   { id: 'maps', label: 'Recently updated knowledge maps', phase: 4 },
   { id: 'ai_conversations', label: 'Recent AI conversations', phase: 5 },
 ];
@@ -67,7 +67,7 @@ export const WIDGETS: WidgetDef[] = [
 export const MODULES: Record<'inbox' | 'articles' | 'journal' | 'map' | 'ai', { label: string; phase?: number }> = {
   inbox: { label: 'Capture Inbox' },
   articles: { label: 'Articles & Files' },
-  journal: { label: 'Work Journal', phase: 3 },
+  journal: { label: 'Work Journal' },
   map: { label: 'Knowledge Map', phase: 4 },
   ai: { label: 'Ask AI', phase: 5 },
 };
@@ -109,3 +109,47 @@ export const ITEM_ICON: Record<string, string> = {
   page: '📄', article: '📰', file: '📎', capture: '📥', work_entry: '🧰', meeting: '🗓️', ai_conversation: '💬', map: '🕸️',
 };
 
+
+// ---------------------------------------------------------------------
+// Phase 3
+// ---------------------------------------------------------------------
+export const WORK_STATUSES: { id: 'planned' | 'ongoing' | 'completed' | 'on_hold'; label: string; tone: string }[] = [
+  { id: 'planned', label: 'Planned', tone: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200' },
+  { id: 'ongoing', label: 'Ongoing', tone: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200' },
+  { id: 'completed', label: 'Completed', tone: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' },
+  { id: 'on_hold', label: 'On hold', tone: 'bg-surface-2 text-muted' },
+];
+
+export const ACTION_STATUSES: { id: 'open' | 'in_progress' | 'done' | 'cancelled'; label: string }[] = [
+  { id: 'open', label: 'Open' },
+  { id: 'in_progress', label: 'In progress' },
+  { id: 'done', label: 'Done' },
+  { id: 'cancelled', label: 'Cancelled' },
+];
+
+export const PRIORITIES: { id: 'low' | 'normal' | 'high'; label: string }[] = [
+  { id: 'low', label: 'Low' },
+  { id: 'normal', label: 'Normal' },
+  { id: 'high', label: 'High' },
+];
+
+/** The optional text sections of a work entry, in display order. */
+export const WORK_FIELDS = [
+  { key: 'objective', label: 'Objective', hint: 'What were you trying to achieve?' },
+  { key: 'notes', label: 'Detailed notes', hint: 'What you did, how, with what.' },
+  { key: 'progress', label: 'Progress', hint: 'Where things stand now.' },
+  { key: 'observations', label: 'Observations', hint: 'What you noticed.' },
+  { key: 'findings', label: 'Findings', hint: 'Results worth keeping.', insight: true },
+  { key: 'decisions', label: 'Decisions', hint: 'What was decided, and why.', insight: true },
+  { key: 'challenges', label: 'Challenges', hint: 'Problems, blockers, risks.' },
+  { key: 'open_questions', label: 'Open questions', hint: 'What you still need to find out.', insight: true },
+  { key: 'next_steps', label: 'Next steps', hint: 'What comes next.' },
+] as const;
+
+export const MEETING_FIELDS = [
+  { key: 'objective', label: 'Meeting objective', hint: 'Why the meeting took place.' },
+  { key: 'discussion', label: 'Detailed discussion', hint: 'What was discussed.' },
+  { key: 'key_takeaways', label: 'Key takeaways', hint: 'One per line — each can be saved to any collection.', insight: true },
+  { key: 'decisions', label: 'Decisions', hint: 'Only decisions that were actually made.', insight: true },
+  { key: 'open_questions', label: 'Open questions', hint: 'Still unresolved.', insight: true },
+] as const;

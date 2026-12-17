@@ -16,15 +16,19 @@ const LABELS: Record<SearchHit['kind'], string> = {
   article: 'Articles',
   file: 'Files & PDF text',
   capture: 'Capture Inbox',
+  work: 'Work Journal',
+  meeting: 'Meetings',
 };
 
-const KINDS = ['collection', 'page', 'content', 'article', 'file', 'capture'] as const;
+const KINDS = ['collection', 'page', 'content', 'article', 'file', 'capture', 'work', 'meeting'] as const;
 
 function hrefFor(h: SearchHit) {
   if (h.kind === 'collection') return `/collections/${h.id}`;
   if (h.kind === 'article') return `/articles/${h.id}`;
   if (h.kind === 'file') return `/files/${h.id}`;
   if (h.kind === 'capture') return `/inbox?item=${h.id}`;
+  if (h.kind === 'work') return `/journal/${h.id}`;
+  if (h.kind === 'meeting') return `/meetings/${h.id}`;
   return `/pages/${h.id}`;
 }
 
