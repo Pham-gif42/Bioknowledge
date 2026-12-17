@@ -128,6 +128,41 @@ Requires running `supabase/migrations/0004_phase3_work_journal.sql` once in the 
 13. Capture → “Meeting transcript” → Inbox → Organise → a meeting record opens.
 14. Global search a word from a finding → “Work Journal” result.
 
-## Phase 4 — Knowledge Map ☐
+## Phase 4 — Knowledge Map ✅ (built December 2026)
+
+Requires running `supabase/migrations/0005_phase4_knowledge_map.sql` once in the Supabase SQL Editor.
+
+- [x] Migration 0005: `relationship_types` (11 editable defaults), `knowledge_maps`, `map_nodes` (positions, colour, size); search covers maps
+- [x] Maps list and **New map**: name, description, icon, colour, layout, and a source picker — individual items from any module (pages, articles, files, meetings, work entries, captures, maps), an entire collection or one of its tabs, or everything with a tag
+- [x] Interactive map (React Flow): drag nodes (positions saved), zoom and pan (touch too), full screen, mini-map, find-on-map with jump to match
+- [x] Automatic layouts: network (force-directed), mind map (rings around a centre), hierarchical tree, cluster (by type), workflow (left-to-right)
+- [x] Manual connections by dragging between cards; choose a relationship type and an optional label; click a line to edit, approve (if AI-suggested) or delete it
+- [x] AI suggestions are drawn dashed and listed separately until approved (generated in Phase 5)
+- [x] Node panel: preview, open original, colour, size, add its connected items (expand), focus, remove from map — removing never deletes the original
+- [x] Filters saved with each map: information types, relationship types, collections, tags, created date range, connection depth (1–3 links around a focused item); toggles for labels and suggestions
+- [x] **Related information** panel on pages (and articles, files, entries, meetings): links, backlinks and suggestions, with a chosen relationship type; stable ids so renames/moves never break links
+- [x] Collection **Connections** tab: every relationship among the collection’s items, and “Open as a knowledge map”
+- [x] Settings: add, rename, recolour and remove relationship types (removed types turn into “Related to”)
+- [x] Dashboard: “Create knowledge map” quick action and “Recently updated knowledge maps” widget
+
+Known simplifications: grouping is by information type (cluster layout + type filter) rather than collapsible group nodes; AI-suggested connections arrive with Phase 5.
+
+### Phase 4 test script
+
+1. Run migration 0005 → Success.
+2. Open a page → details panel → **Related information** → link an article as “Supports”. Open the article → the page shows under **Backlinks**.
+3. Dashboard → **Create knowledge map** → name it → pick two notes, three articles, one meeting and one work entry from the source picker → Create.
+4. Drag cards around, reload → positions kept.
+5. Drag from the right-hand dot of one card to another → choose “Contradicts” with a label → the line appears with that colour and label.
+6. Tap the line → change it to “Supports” → save; tap again → delete it.
+7. Try each layout, then the magic-wand button to re-apply.
+8. Type in “Find on map”, press Enter to jump between matches.
+9. Select a card → change colour and size → **Add its connected items** → **Focus** → Filters shows “1 link away”; then “Show the whole map”.
+10. Filters → only Articles; only one collection; a date range → Clear all.
+11. Remove a card from the map → the original still opens from search.
+12. A collection → **Connections** tab lists its relationships → **Open as a knowledge map**.
+13. Settings → add a relationship type “Replicates”, recolour it, remove “Applied to”.
+14. Full screen on iPad: pinch-zoom and pan.
+
 ## Phase 5 — AI integration ☐
 ## Phase 6 — Advanced functionality ☐

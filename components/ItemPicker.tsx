@@ -9,11 +9,13 @@ import { ITEM_ICON } from '@/lib/constants';
 import { timeAgo } from '@/lib/utils';
 import type { ItemSummary, ItemType } from '@/lib/types';
 
+const NONE: string[] = [];
+
 /** Search-and-choose any existing item (page, article, file…). */
 export function ItemPicker({
   title,
   types,
-  exclude = [],
+  exclude = NONE,
   resolve,
 }: {
   title: string;

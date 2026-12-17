@@ -36,6 +36,7 @@ import {
   useActions,
   useEntries,
   useMeetings,
+  useMaps,
 } from '@/lib/hooks';
 import { ActionList } from '../journal/ActionList';
 import * as journal from '@/lib/journal';
@@ -43,7 +44,7 @@ import { ReadingBadge, authorLine } from '../shared';
 import { fileIcon, uploadMany } from '../library/LibraryView';
 import { CAPTURE_SOURCES } from '@/lib/constants';
 import * as api from '@/lib/api';
-import { openAddArticle, openCapture, openCollectionEditor, openNewWork, openQuickNote, toast } from '@/lib/store';
+import { openAddArticle, openCapture, openCollectionEditor, openNewMap, openNewWork, openQuickNote, toast } from '@/lib/store';
 import { WIDGETS } from '@/lib/constants';
 import { cn, safeUrl, timeAgo } from '@/lib/utils';
 import type { DashboardPrefs, PageRow } from '@/lib/types';
@@ -106,7 +107,7 @@ function QuickActions() {
     { label: 'Capture AI conversation', icon: <MessageSquareText className="h-5 w-5" />, onClick: () => openCapture({ source: 'ai_chatgpt' }) },
     { label: 'Record a meeting', icon: <Users className="h-5 w-5" />, onClick: () => openNewWork({ what: 'meeting' }) },
     { label: 'Add work activity', icon: <NotebookPen className="h-5 w-5" />, onClick: () => openNewWork({ what: 'work_entry' }) },
-    { label: 'Create knowledge map', icon: <Share2 className="h-5 w-5" />, phase: 4 },
+    { label: 'Create knowledge map', icon: <Share2 className="h-5 w-5" />, onClick: () => openNewMap() },
     { label: 'Ask AI', icon: <Bot className="h-5 w-5" />, phase: 5 },
   ];
   return (
@@ -254,6 +255,7 @@ function Widget({ id }: { id: string }) {
   if (id === 'recent_meetings') return <MeetingsWidget title={def.label} />;
   if (id === 'daily_work') return <DailyWorkWidget title={def.label} />;
   if (id === 'followups') return <FollowupsWidget title={def.label} />;
+  if (id === 'maps') return <MapsWidget title={def.label} />;
   return null;
 }
 
@@ -487,5 +489,31 @@ function CustomizeWidgets({ order, hidden, onClose }: { order: string[]; hidden:
         })}
       </ul>
     </Modal>
+  );
+}
+
+function MapsWidget({ title }: { title: string }) {
+  const { data = [], isPending } = useMaps();
+  return (
+    <WidgetCard title={title}>
+      {isPending ? (
+        <Loading />
+      ) : !data.length ? (
+        <p className="px-2 py-3 text-sm text-muted">
+          No maps yet.{' '}
+          <button type="button" className="text-accent underline" onClick={() => openNewMap()}>
+            Create one
+          </button>
+        </p>
+      ) : (
+        data.slice(0, 6).map((m) => (
+          <Link key={m.id} href={`/maps/${m.id}`} className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm hover:bg-surface-2">
+            <span>{m.icon}</span>
+            <span className="min-w-0 flex-1 truncate text-ink">{m.title}</span>
+            <span className="shrink-0 text-xs text-muted">{m.node_count} items · {timeAgo(m.updated_at)}</span>
+          </Link>
+        ))
+      )}
+    </WidgetCard>
   );
 }

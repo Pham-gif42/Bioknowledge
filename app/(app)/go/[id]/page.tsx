@@ -13,5 +13,6 @@ export default async function GoToItem({ params }: { params: Promise<{ id: strin
   if (type === 'capture') redirect(`/inbox?item=${id}`);
   if (type === 'work_entry') redirect(`/journal/${id}`);
   if (type === 'meeting') redirect(`/meetings/${id}`);
+  if (type === 'map') redirect(`/maps/${id}`);
   redirect(`/pages/${id}`);
 }

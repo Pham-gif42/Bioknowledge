@@ -114,7 +114,7 @@ export interface UserSettings {
 }
 
 export interface SearchHit {
-  kind: 'collection' | 'page' | 'content' | 'article' | 'file' | 'capture' | 'work' | 'meeting';
+  kind: 'collection' | 'page' | 'content' | 'article' | 'file' | 'capture' | 'work' | 'meeting' | 'map';
   id: string;
   title: string;
   snippet: string | null;
@@ -301,6 +301,77 @@ export interface WorkTemplate {
 export interface LinkedItem {
   linkId: string;
   relation: string;
+  status: 'approved' | 'suggested';
   direction: 'out' | 'in';
   item: { id: string; item_type: ItemType; title: string; deleted_at: string | null };
+}
+
+// ---------------------------------------------------------------------
+// Phase 4 — Knowledge Map
+// ---------------------------------------------------------------------
+export type MapLayout = 'network' | 'mindmap' | 'tree' | 'cluster' | 'workflow';
+export type NodeSize = 'sm' | 'md' | 'lg';
+
+export interface RelationshipType {
+  id: string;
+  key: string;
+  label: string;
+  color: string;
+  sort_order: number;
+}
+
+export interface MapFilters {
+  types?: string[];
+  relations?: string[];
+  collections?: string[];
+  tags?: string[];
+  from?: string;
+  to?: string;
+  focus?: string | null;
+  depth?: number;
+}
+
+export interface MapSettings {
+  filters?: MapFilters;
+  showLabels?: boolean;
+  showSuggested?: boolean;
+}
+
+export interface KnowledgeMap extends ItemBase {
+  is_favorite: boolean;
+  description: string;
+  icon: string;
+  color: string;
+  layout: MapLayout;
+  settings: MapSettings;
+  node_count: number;
+}
+
+export interface MapNode {
+  id: string;
+  map_id: string;
+  item_id: string;
+  x: number;
+  y: number;
+  color: string | null;
+  size: NodeSize;
+}
+
+export interface Relationship {
+  id: string;
+  source_id: string;
+  target_id: string;
+  relation_type: string;
+  label: string | null;
+  origin: 'manual' | 'ai';
+  status: 'approved' | 'suggested';
+}
+
+export interface MapItem {
+  id: string;
+  item_type: ItemType;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
 }

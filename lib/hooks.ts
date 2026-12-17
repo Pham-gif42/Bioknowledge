@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import * as api from './api';
 import * as docs from './docs';
 import * as journal from './journal';
+import * as maps from './maps';
 import type { ItemType } from './types';
 import { toast } from './store';
 import { errorMessage } from './utils';
@@ -110,3 +111,12 @@ export const useActions = (opts: { sourceId?: string; openOnly?: boolean } = {})
 export const useTemplates = (kind?: 'work_entry' | 'meeting') =>
   useQuery({ queryKey: ['templates', kind ?? 'all'], queryFn: () => journal.listTemplates(kind) });
 export const useLinks = (itemId: string) => useQuery({ queryKey: ['links', itemId], queryFn: () => journal.listLinks(itemId) });
+
+// ---------------------------------------------------------------------
+// Phase 4
+// ---------------------------------------------------------------------
+export const useRelationshipTypes = () =>
+  useQuery({ queryKey: ['relationship-types'], queryFn: maps.listRelationshipTypes, staleTime: 5 * 60_000 });
+export const useMaps = () => useQuery({ queryKey: ['maps'], queryFn: maps.listMaps });
+export const useMap = (id: string) => useQuery({ queryKey: ['map', id], queryFn: () => maps.getMap(id) });
+export const useMapNodes = (id: string) => useQuery({ queryKey: ['map-nodes', id], queryFn: () => maps.listNodes(id) });

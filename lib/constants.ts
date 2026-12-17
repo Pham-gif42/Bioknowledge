@@ -22,7 +22,6 @@ export const TAB_KINDS: Record<TabKind, { label: string; phase?: number; blurb: 
   activities: { label: 'Activities', blurb: 'Work Journal entries and meetings related to this collection.' },
   connections: {
     label: 'Connections',
-    phase: 4,
     blurb: 'Relationships between this collection’s information, backlinks and knowledge-map previews.',
   },
 };
@@ -60,7 +59,7 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'recent_meetings', label: 'Recent meetings' },
   { id: 'daily_work', label: 'Daily work activities' },
   { id: 'followups', label: 'Outstanding follow-up actions' },
-  { id: 'maps', label: 'Recently updated knowledge maps', phase: 4 },
+  { id: 'maps', label: 'Recently updated knowledge maps' },
   { id: 'ai_conversations', label: 'Recent AI conversations', phase: 5 },
 ];
 
@@ -68,7 +67,7 @@ export const MODULES: Record<'inbox' | 'articles' | 'journal' | 'map' | 'ai', { 
   inbox: { label: 'Capture Inbox' },
   articles: { label: 'Articles & Files' },
   journal: { label: 'Work Journal' },
-  map: { label: 'Knowledge Map', phase: 4 },
+  map: { label: 'Knowledge Map' },
   ai: { label: 'Ask AI', phase: 5 },
 };
 
@@ -153,3 +152,21 @@ export const MEETING_FIELDS = [
   { key: 'decisions', label: 'Decisions', hint: 'Only decisions that were actually made.', insight: true },
   { key: 'open_questions', label: 'Open questions', hint: 'Still unresolved.', insight: true },
 ] as const;
+
+// ---------------------------------------------------------------------
+// Phase 4
+// ---------------------------------------------------------------------
+export const MAP_LAYOUTS: { id: 'network' | 'mindmap' | 'tree' | 'cluster' | 'workflow'; label: string; hint: string }[] = [
+  { id: 'network', label: 'Network graph', hint: 'Connected items pull together.' },
+  { id: 'mindmap', label: 'Mind map', hint: 'Rings around a central item.' },
+  { id: 'tree', label: 'Hierarchical tree', hint: 'Top-down, following link direction.' },
+  { id: 'cluster', label: 'Cluster view', hint: 'Grouped by type of information.' },
+  { id: 'workflow', label: 'Workflow diagram', hint: 'Left-to-right, following link direction.' },
+];
+
+export const ITEM_TYPE_LABEL: Record<string, string> = {
+  page: 'Knowledge pages', article: 'Articles', file: 'Files', capture: 'Captures',
+  work_entry: 'Work entries', meeting: 'Meetings', ai_conversation: 'AI conversations', map: 'Maps',
+};
+
+export const MAP_NODE_COLORS = ['#115E59', '#2563EB', '#B45309', '#7C6A9E', '#BE123C', '#4D7C0F', '#475569', '#0891B2'];

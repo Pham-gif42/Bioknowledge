@@ -79,7 +79,8 @@ export type DialogReq =
   | { kind: 'article'; collectionId?: string; start?: 'doi' | 'url' | 'pdf' | 'manual' }
   | { kind: 'picker'; title: string; types: ItemType[]; exclude?: string[]; resolve: (v: ItemSummary | null) => void }
   | { kind: 'newWork'; what: 'work_entry' | 'meeting'; collectionId?: string; date?: string }
-  | { kind: 'insight'; text: string; sourceId: string; citation: string; href: string; suggestedTitle: string };
+  | { kind: 'insight'; text: string; sourceId: string; citation: string; href: string; suggestedTitle: string }
+  | { kind: 'newMap'; preset?: { title?: string; itemIds?: string[] } };
 
 const dialogStore = createStore<DialogReq | null>(null);
 export const useDialog = () => useStore(dialogStore);
@@ -111,6 +112,8 @@ export const openNewWork = (o: { what: 'work_entry' | 'meeting'; collectionId?: 
   dialogStore.set({ kind: 'newWork', ...o });
 export const openSaveInsight = (o: { text: string; sourceId: string; citation: string; href: string; suggestedTitle: string }) =>
   dialogStore.set({ kind: 'insight', ...o });
+
+export const openNewMap = (preset?: { title?: string; itemIds?: string[] }) => dialogStore.set({ kind: 'newMap', preset });
 
 // ---------------------------------------------------------------------
 // Mobile navigation drawer

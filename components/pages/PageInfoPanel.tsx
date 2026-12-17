@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Bot, Link2, Network, Plus, Quote, X } from 'lucide-react';
 import { IconButton, PhaseBadge } from '../ui';
+import { LinkedItems } from '../journal/LinkedItems';
 import { useAction } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import { openMoveDialog, toast } from '@/lib/store';
@@ -89,9 +90,9 @@ export function PageInfoPanel({ page, memberships, onClose }: { page: PageRow; m
         <p className="mt-1 text-xs text-muted">{SENSITIVITY.find((s) => s.id === page.sensitivity)?.hint}</p>
       </Section>
 
-      <Later icon={<Network className="h-4 w-4" />} title="Related information & backlinks" phase={4} />
-      <Later icon={<Quote className="h-4 w-4" />} title="Source references (backlinks)" phase={4} />
-      <Later icon={<Link2 className="h-4 w-4" />} title="Linked articles & work entries" phase={3} />
+      <Section title="Related information">
+        <LinkedItems itemId={page.id} />
+      </Section>
       <Later icon={<Bot className="h-4 w-4" />} title="AI assistant" phase={5} />
     </aside>
   );

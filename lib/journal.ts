@@ -229,18 +229,19 @@ export async function listLinks(itemId: string): Promise<LinkedItem[]> {
   const [out, inn] = await Promise.all([
     sb()
       .from('relationships')
-      .select('id, relation_type, other:knowledge_items!relationships_target_id_fkey(id, item_type, title, deleted_at)')
+      .select('id, relation_type, status, other:knowledge_items!relationships_target_id_fkey(id, item_type, title, deleted_at)')
       .eq('source_id', itemId),
     sb()
       .from('relationships')
-      .select('id, relation_type, other:knowledge_items!relationships_source_id_fkey(id, item_type, title, deleted_at)')
+      .select('id, relation_type, status, other:knowledge_items!relationships_source_id_fkey(id, item_type, title, deleted_at)')
       .eq('target_id', itemId),
   ]);
   const rows: LinkedItem[] = [];
-  for (const r of must<{ id: string; relation_type: string; other: Embedded }[]>(out))
-    if (r.other && !r.other.deleted_at) rows.push({ linkId: r.id, relation: r.relation_type, direction: 'out', item: r.other });
-  for (const r of must<{ id: string; relation_type: string; other: Embedded }[]>(inn))
-    if (r.other && !r.other.deleted_at) rows.push({ linkId: r.id, relation: r.relation_type, direction: 'in', item: r.other });
+  type Row = { id: string; relation_type: string; status: 'approved' | 'suggested'; other: Embedded };
+  for (const r of must<Row[]>(out))
+    if (r.other && !r.other.deleted_at) rows.push({ linkId: r.id, relation: r.relation_type, status: r.status, direction: 'out', item: r.other });
+  for (const r of must<Row[]>(inn))
+    if (r.other && !r.other.deleted_at) rows.push({ linkId: r.id, relation: r.relation_type, status: r.status, direction: 'in', item: r.other });
   return rows;
 }
 

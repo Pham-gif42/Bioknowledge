@@ -117,7 +117,7 @@ lib/store.ts                   Tiny global stores: save status, toasts, dialogs,
 | Crossref / OpenAlex APIs | 2 | Article metadata by DOI; no key needed (add a contact email) |
 | PDF.js via react-pdf | 2 ✅ | In-app PDF reader; worker loaded from unpkg at the matching version |
 | Crossref / OpenAlex | 2 ✅ | Called from the browser; `/api/metadata` reads public page heads server-side with private-address blocking |
-| React Flow + ELK/Dagre | 4 | Knowledge maps |
+| React Flow (@xyflow/react) | 4 ✅ | Knowledge maps; layouts are built in (`lib/layout.ts`), no Dagre/ELK needed |
 | OpenAI API + pgvector | 5 | Key in Vercel server env only; embeddings for semantic search |
 | Web search API (e.g. Tavily/Brave/Bing) | 5 | Only for the explicit Web Research mode |
 | Recharts, Mermaid, KaTeX | 6 | Chart, diagram and formula blocks |
@@ -129,6 +129,6 @@ lib/store.ts                   Tiny global stores: save status, toasts, dialogs,
 | **1 — Foundation** ✅ | Layout, auth, schema, dashboard, dynamic collections, custom tabs, folders, pages with tabs, rich-text editor, autosave, search (keyword), archive & trash, settings, JSON export | Create, edit, move, delete and restore information; data survives reloads and devices |
 | **2 — Capture & documents** ✅ | Capture Inbox, URL/DOI capture, file uploads, Articles & Files library, PDF reader with highlights, annotations, collection links | The same file appears in several collections without duplication |
 | **3 — Work** ✅ | Work Journal views, entry templates, meeting template, follow-up actions, calendar/timeline | Work entries reference existing knowledge and files |
-| 4 — Knowledge Map | Relationships, backlinks panel, React Flow maps, source picker, layouts, filters, saved maps | Removing a node never deletes the original |
+| **4 — Knowledge Map** ✅ | Relationships, backlinks panel, React Flow maps, source picker, layouts, filters, saved maps | Removing a node never deletes the original |
 | 5 — AI | Server AI routes, context picker, extraction + chunking, embeddings, cited answers, AI-assisted capture, suggested links, save answers | Assistant uses only the selected, authorised context |
 | 6 — Advanced | Slash menu & advanced blocks, charts/diagrams/formulas, sandboxed HTML, semantic global search, version history, import/restore, PDF & Markdown export, performance | — |

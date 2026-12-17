@@ -11,6 +11,8 @@ import { sb } from '@/lib/supabase/client';
 import { openCollectionEditor, confirmAction, promptText } from '@/lib/store';
 import { useActivityTypes, useTemplates } from '@/lib/hooks';
 import * as journal from '@/lib/journal';
+import * as maps from '@/lib/maps';
+import { useRelationshipTypes } from '@/lib/hooks';
 import { Trash2, Plus } from 'lucide-react';
 
 export function SettingsView() {
@@ -93,13 +95,13 @@ export function SettingsView() {
 
       <ActivityTypesCard />
       <TemplatesCard />
+      <RelationshipTypesCard />
 
       <Card title="Coming in later phases">
         <ul className="grid gap-2 text-sm sm:grid-cols-2">
           {[
             ['Custom templates', 6],
             ['Tag management', 6],
-            ['Relationship types', 4],
             ['AI configuration & usage costs', 5],
             ['File storage overview', 6],
             ['Privacy preferences for AI', 5],
@@ -228,6 +230,67 @@ function TemplatesCard() {
           ))}
         </ul>
       )}
+    </Card>
+  );
+}
+
+function RelationshipTypesCard() {
+  const act = useAction();
+  const { data: types = [] } = useRelationshipTypes();
+  return (
+    <Card
+      title="Relationship types"
+      action={
+        <Button
+          size="sm"
+          onClick={async () => {
+            const label = await promptText({ title: 'New relationship type', label: 'Name', placeholder: 'e.g. Replicates', confirm: 'Add' });
+            if (label) act(() => maps.addRelationshipType(label, '#94A3B8', types.length + 1), 'Type added');
+          }}
+        >
+          <Plus className="h-4 w-4" /> Add type
+        </Button>
+      }
+    >
+      <p className="mb-3 text-sm text-muted">Used for links between items and on knowledge maps.</p>
+      <ul className="divide-y divide-line rounded-xl border border-line">
+        {types.map((t) => (
+          <li key={t.id} className="flex items-center gap-2 px-3 py-2">
+            <input
+              type="color"
+              value={t.color}
+              onChange={(e) => act(() => maps.updateRelationshipType(t.id, { color: e.target.value }))}
+              className="h-6 w-6 cursor-pointer rounded border border-line bg-surface"
+              aria-label={`Colour for ${t.label}`}
+            />
+            <span className="min-w-0 flex-1 truncate text-sm text-ink">{t.label}</span>
+            <button
+              type="button"
+              className="rounded p-1.5 text-muted hover:bg-surface-2"
+              aria-label={`Rename ${t.label}`}
+              onClick={async () => {
+                const label = await promptText({ title: 'Rename relationship type', initial: t.label });
+                if (label) act(() => maps.updateRelationshipType(t.id, { label }));
+              }}
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
+            {t.key !== 'related_to' && (
+              <button
+                type="button"
+                className="rounded p-1.5 text-muted hover:bg-surface-2"
+                aria-label={`Remove ${t.label}`}
+                onClick={async () => {
+                  if (await confirmAction({ title: `Remove “${t.label}”?`, message: 'Existing links of this type become “Related to”. No item is deleted.', confirm: 'Remove', danger: true }))
+                    act(() => maps.deleteRelationshipType(t.key), 'Type removed');
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

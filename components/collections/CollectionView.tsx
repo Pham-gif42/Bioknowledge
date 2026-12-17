@@ -20,6 +20,7 @@ import { PagesTab } from './PagesTab';
 import { OverviewTab } from './OverviewTab';
 import { ItemsTab } from './ItemsTab';
 import { ActivitiesTab } from './ActivitiesTab';
+import { ConnectionsTab } from './ConnectionsTab';
 import { useAction, useCollection, useFolders, usePlacements, useTabs } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import { confirmAction, openCollectionEditor, promptText } from '@/lib/store';
@@ -197,6 +198,8 @@ export function CollectionView({ id, tabId, folderId }: { id: string; tabId: str
               placements={placements}
               folderId={folderId}
             />
+          ) : active.kind === 'connections' ? (
+            <ConnectionsTab key={active.id} collection={collection} />
           ) : active.kind === 'activities' ? (
             <ActivitiesTab key={active.id} collection={collection} />
           ) : active.kind === 'articles' || active.kind === 'files' ? (
