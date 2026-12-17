@@ -37,6 +37,7 @@ import {
   useEntries,
   useMeetings,
   useMaps,
+  useConversations,
 } from '@/lib/hooks';
 import { ActionList } from '../journal/ActionList';
 import * as journal from '@/lib/journal';
@@ -108,7 +109,7 @@ function QuickActions() {
     { label: 'Record a meeting', icon: <Users className="h-5 w-5" />, onClick: () => openNewWork({ what: 'meeting' }) },
     { label: 'Add work activity', icon: <NotebookPen className="h-5 w-5" />, onClick: () => openNewWork({ what: 'work_entry' }) },
     { label: 'Create knowledge map', icon: <Share2 className="h-5 w-5" />, onClick: () => openNewMap() },
-    { label: 'Ask AI', icon: <Bot className="h-5 w-5" />, phase: 5 },
+    { label: 'Ask AI', icon: <Bot className="h-5 w-5" />, onClick: () => router.push('/ai') },
   ];
   return (
     <section aria-label="Quick actions" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -256,6 +257,7 @@ function Widget({ id }: { id: string }) {
   if (id === 'daily_work') return <DailyWorkWidget title={def.label} />;
   if (id === 'followups') return <FollowupsWidget title={def.label} />;
   if (id === 'maps') return <MapsWidget title={def.label} />;
+  if (id === 'ai_conversations') return <AiWidget title={def.label} />;
   return null;
 }
 
@@ -511,6 +513,32 @@ function MapsWidget({ title }: { title: string }) {
             <span>{m.icon}</span>
             <span className="min-w-0 flex-1 truncate text-ink">{m.title}</span>
             <span className="shrink-0 text-xs text-muted">{m.node_count} items · {timeAgo(m.updated_at)}</span>
+          </Link>
+        ))
+      )}
+    </WidgetCard>
+  );
+}
+
+function AiWidget({ title }: { title: string }) {
+  const { data = [], isPending } = useConversations();
+  return (
+    <WidgetCard title={title}>
+      {isPending ? (
+        <Loading />
+      ) : !data.length ? (
+        <p className="px-2 py-3 text-sm text-muted">
+          No conversations yet.{' '}
+          <Link href="/ai" className="text-accent underline">
+            Ask AI
+          </Link>
+        </p>
+      ) : (
+        data.slice(0, 6).map((c) => (
+          <Link key={c.id} href={`/ai?c=${c.id}`} className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm hover:bg-surface-2">
+            <span>💬</span>
+            <span className="min-w-0 flex-1 truncate text-ink">{c.title}</span>
+            <span className="shrink-0 text-xs text-muted">{timeAgo(c.updated_at)}</span>
           </Link>
         ))
       )}

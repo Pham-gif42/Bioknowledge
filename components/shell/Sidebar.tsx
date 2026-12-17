@@ -139,7 +139,7 @@ function SidebarBody({ collapsed }: { collapsed: boolean }) {
         {item('/backup', <Database className="h-4 w-4" />, 'Data & Backup')}
       </nav>
       <div className={cn('border-t border-line px-4 py-2.5 text-[11px] text-muted', mini && 'lg:hidden')}>
-        <Sparkles className="mr-1 inline h-3 w-3" /> Phase 4 · knowledge map
+        <Sparkles className="mr-1 inline h-3 w-3" /> Phase 5 · AI assistant
       </div>
     </div>
   );

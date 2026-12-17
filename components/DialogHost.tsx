@@ -13,6 +13,7 @@ import { AddArticleDialog } from './library/AddArticleDialog';
 import { ItemPicker } from './ItemPicker';
 import { NewWorkDialog, SaveInsightDialog } from './journal/JournalDialogs';
 import { NewMapDialog } from './maps/MapsView';
+import { AskAiPanel } from './ai/AiView';
 import { COLOR_SWATCHES, ICON_SUGGESTIONS } from '@/lib/constants';
 import { cn, safeUrl, textToDoc } from '@/lib/utils';
 import type { Collection } from '@/lib/types';
@@ -40,6 +41,8 @@ export function DialogHost() {
       return <ItemPicker title={d.title} types={d.types} exclude={d.exclude} resolve={d.resolve} />;
     case 'newWork':
       return <NewWorkDialog what={d.what} collectionId={d.collectionId} date={d.date} />;
+    case 'askAi':
+      return <AskAiPanel items={d.items} question={d.question} />;
     case 'newMap':
       return <NewMapDialog preset={d.preset} />;
     case 'insight':

@@ -10,6 +10,7 @@ import { AutoSaveText, ItemCollections } from '../shared';
 import { TagRow } from '../pages/TagRow';
 import { ActionList } from './ActionList';
 import { LinkedItems } from './LinkedItems';
+import { AskAiButton, MeetingAiNotes } from '../ai/AiActions';
 import { PeopleInput } from './JournalDialogs';
 import { Card, Section, TitleField } from './WorkEntryView';
 import { useAction, useActions, useMeeting } from '@/lib/hooks';
@@ -147,10 +148,9 @@ function MeetingBody({ m }: { m: Meeting }) {
               <div className="space-y-2 px-4 pb-4">
                 <p className="text-xs text-muted">Paste only transcripts you are authorised to keep. The original is stored as pasted and never rewritten.</p>
                 <AutoSaveText label="Transcript" value={m.transcript} onSave={(v) => save({ transcript: v })} placeholder="Paste the transcript here…" className="min-h-40 font-mono text-xs" />
-                <div className="flex items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2 text-sm text-muted">
-                  <Bot className="h-4 w-4" />
-                  <span className="flex-1">Generate structured notes from the transcript — it will only use what is actually said, never inventing decisions, owners or deadlines.</span>
-                  <PhaseBadge phase={5} />
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2 text-sm text-muted">
+                  <span className="flex-1">AI can draft structured notes from the transcript — only from what is actually said. You review before anything is saved.</span>
+                  <MeetingAiNotes meeting={m} />
                 </div>
               </div>
             )}
@@ -205,6 +205,7 @@ function MeetingBody({ m }: { m: Meeting }) {
           <Card title="Attachments & related knowledge">
             <LinkedItems itemId={m.id} />
           </Card>
+          <AskAiButton id={m.id} title={m.title} type="meeting" label="Ask AI about this meeting" />
           <Card title="Details">
             <p className="text-sm text-muted">Created {formatDate(m.created_at, true)}</p>
             <p className="text-sm text-muted">Modified {formatDate(m.updated_at, true)}</p>

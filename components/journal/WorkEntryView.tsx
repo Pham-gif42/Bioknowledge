@@ -10,6 +10,7 @@ import { AutoSaveText, ItemCollections } from '../shared';
 import { TagRow } from '../pages/TagRow';
 import { ActionList } from './ActionList';
 import { LinkedItems } from './LinkedItems';
+import { AskAiButton } from '../ai/AiActions';
 import { useAction, useActions, useActivityTypes, useEntry } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import * as journal from '@/lib/journal';
@@ -182,11 +183,7 @@ function EntryBody({ e }: { e: WorkEntry }) {
             <p className="text-sm text-muted">Created {formatDate(e.created_at, true)}</p>
             <p className="text-sm text-muted">Modified {formatDate(e.updated_at, true)}</p>
           </Card>
-          <div className="flex items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2 text-sm text-muted">
-            <Bot className="h-4 w-4" />
-            <span className="flex-1">AI analysis of this activity</span>
-            <PhaseBadge phase={5} />
-          </div>
+          <AskAiButton id={e.id} title={e.title} type="work_entry" label="Ask AI about this activity" />
         </aside>
       </div>
     </div>

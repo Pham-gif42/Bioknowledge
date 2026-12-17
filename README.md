@@ -2,7 +2,7 @@
 
 A connected workspace for scientific research, daily work and continuous learning — collections, pages with their own tabs, a rich-text editor, and (in later phases) a capture inbox, article & PDF library, work journal, knowledge maps and a source-citing AI assistant.
 
-**Status: Phases 1–4 built** (foundation; capture & documents; work journal; knowledge map). See [`docs/CHECKLIST.md`](docs/CHECKLIST.md) for exactly what works today and what each later phase adds. Features that are planned but not built are visibly labelled with a “Phase N” badge and are not clickable.
+**Status: Phases 1–5 built** (foundation; capture & documents; work journal; knowledge map; AI). See [`docs/CHECKLIST.md`](docs/CHECKLIST.md) for exactly what works today and what each later phase adds. Features that are planned but not built are visibly labelled with a “Phase N” badge and are not clickable.
 
 | Document | What it covers |
 |---|---|
@@ -30,6 +30,7 @@ A connected workspace for scientific research, daily work and continuous learnin
    - `0003_api_access_grants.sql` (lets the app reach the tables)
    - `0004_phase3_work_journal.sql`
    - `0005_phase4_knowledge_map.sql`
+   - `0006_phase5_ai.sql` (enables pgvector for semantic search)
    Each file is safe to run again.
 3. **Project Settings → API** (or **Connect**). Copy:
    - the **Project URL** → this is `NEXT_PUBLIC_SUPABASE_URL`
@@ -51,6 +52,13 @@ A connected workspace for scientific research, daily work and continuous learnin
 5. Open the site → **Create account** → confirm the email → you land on the dashboard with four empty collections.
 
 Every time you push a change to GitHub, Vercel redeploys automatically.
+
+### Turning on AI (Phase 5)
+
+1. Create an API key at https://platform.openai.com → **API keys**. Add billing and set a **monthly spending limit**.
+2. Vercel → your project → **Settings → Environment Variables** → add `OPENAI_API_KEY` (Production and Preview). Do **not** prefix it with `NEXT_PUBLIC_` — it must stay on the server.
+3. Optional: `OPENAI_MODEL` (default `gpt-5-mini`) and `OPENAI_EMBEDDING_MODEL` (default `text-embedding-3-small`).
+4. **Deployments → ⋯ → Redeploy**. Then in the app: Settings → AI → **Index my library**.
 
 **On iPad:** open the site in Safari → Share → **Add to Home Screen** for an app icon.
 

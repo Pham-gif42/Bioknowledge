@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Bot, Link2, Network, Plus, Quote, X } from 'lucide-react';
 import { IconButton, PhaseBadge } from '../ui';
 import { LinkedItems } from '../journal/LinkedItems';
+import { AskAiButton } from '../ai/AiActions';
 import { useAction } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import { openMoveDialog, toast } from '@/lib/store';
@@ -93,7 +94,9 @@ export function PageInfoPanel({ page, memberships, onClose }: { page: PageRow; m
       <Section title="Related information">
         <LinkedItems itemId={page.id} />
       </Section>
-      <Later icon={<Bot className="h-4 w-4" />} title="AI assistant" phase={5} />
+      <Section title="AI assistant">
+        <AskAiButton id={page.id} title={page.title} type="page" label="Ask AI about this page" />
+      </Section>
     </aside>
   );
 }

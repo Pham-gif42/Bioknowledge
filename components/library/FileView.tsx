@@ -10,6 +10,8 @@ import { Button, EmptyState, Loading, Menu } from '../ui';
 import { AutoSaveText, ItemCollections } from '../shared';
 import { Later } from './ArticleView';
 import { TagRow } from '../pages/TagRow';
+import { LinkedItems } from '../journal/LinkedItems';
+import { AskAiButton } from '../ai/AiActions';
 import { fileIcon } from './LibraryView';
 import { useAction, useFile } from '@/lib/hooks';
 import * as api from '@/lib/api';
@@ -85,8 +87,10 @@ export function FileView({ id, initialPage }: { id: string; initialPage: number 
                 />
               </dl>
             </Card>
-            <Later icon={<Network className="h-4 w-4" />} title="Related knowledge" phase={4} />
-            <Later icon={<Bot className="h-4 w-4" />} title="Ask AI about this file" phase={5} />
+            <Card title="Related information">
+              <LinkedItems itemId={file.id} />
+            </Card>
+            <AskAiButton id={file.id} title={file.title} type="file" label="Ask AI about this file" />
           </aside>
         </div>
       )}

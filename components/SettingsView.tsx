@@ -12,7 +12,10 @@ import { openCollectionEditor, confirmAction, promptText } from '@/lib/store';
 import { useActivityTypes, useTemplates } from '@/lib/hooks';
 import * as journal from '@/lib/journal';
 import * as maps from '@/lib/maps';
-import { useRelationshipTypes } from '@/lib/hooks';
+import { useRelationshipTypes, useAiStatus } from '@/lib/hooks';
+import * as aiClient from '@/lib/ai/client';
+import { toast } from '@/lib/store';
+import { errorMessage } from '@/lib/utils';
 import { Trash2, Plus } from 'lucide-react';
 
 export function SettingsView() {
@@ -93,6 +96,7 @@ export function SettingsView() {
         <p className="mt-2 text-xs text-muted">The order here is the order in the sidebar and on the dashboard.</p>
       </Card>
 
+      <AiCard />
       <ActivityTypesCard />
       <TemplatesCard />
       <RelationshipTypesCard />
@@ -102,9 +106,7 @@ export function SettingsView() {
           {[
             ['Custom templates', 6],
             ['Tag management', 6],
-            ['AI configuration & usage costs', 5],
             ['File storage overview', 6],
-            ['Privacy preferences for AI', 5],
             ['Import & full backup with files', 6],
           ].map(([label, phase]) => (
             <li key={label as string} className="flex items-center justify-between rounded-lg border border-dashed border-line px-3 py-2 text-muted">
@@ -291,6 +293,106 @@ function RelationshipTypesCard() {
           </li>
         ))}
       </ul>
+    </Card>
+  );
+}
+
+function AiCard() {
+  const { data: status, isPending, refetch } = useAiStatus();
+  const [progress, setProgress] = useState<string | null>(null);
+  if (isPending) return <Card title="AI">{<Loading />}</Card>;
+  if (!status?.configured) {
+    return (
+      <Card title="AI">
+        <div className="space-y-2 text-sm text-muted">
+          <p className="text-ink">AI is not set up yet. Everything else works without it.</p>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>Create an API key at platform.openai.com → API keys (and add a payment method / spending limit).</li>
+            <li>In Vercel → your project → Settings → Environment Variables, add <code>OPENAI_API_KEY</code> with that key (Production and Preview). Never add it with a NEXT_PUBLIC_ prefix.</li>
+            <li>Optional: <code>OPENAI_MODEL</code> (default gpt-5-mini) and <code>OPENAI_EMBEDDING_MODEL</code> (default text-embedding-3-small).</li>
+            <li>Redeploy (Deployments → ⋯ → Redeploy), then reload this page.</li>
+          </ol>
+        </div>
+      </Card>
+    );
+  }
+  const models = Object.entries(status.usage) as [string, { input: number; output: number; requests: number }][];
+  return (
+    <Card title="AI">
+      <div className="space-y-4 text-sm">
+        <dl className="grid grid-cols-2 gap-2">
+          <div>
+            <dt className="text-xs text-muted">Chat model</dt>
+            <dd className="text-ink">{status.chatModel}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Search (embedding) model</dt>
+            <dd className="text-ink">{status.embedModel}</dd>
+          </div>
+        </dl>
+        <div>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Usage this month</p>
+          {models.length === 0 ? (
+            <p className="text-muted">No AI requests yet this month.</p>
+          ) : (
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs text-muted">
+                <tr>
+                  <th className="py-1 font-medium">Model</th>
+                  <th className="py-1 font-medium">Requests</th>
+                  <th className="py-1 font-medium">Input tokens</th>
+                  <th className="py-1 font-medium">Output tokens</th>
+                </tr>
+              </thead>
+              <tbody>
+                {models.map(([m, u]) => (
+                  <tr key={m} className="border-t border-line">
+                    <td className="py-1">{m}</td>
+                    <td className="py-1">{u.requests}</td>
+                    <td className="py-1">{u.input.toLocaleString()}</td>
+                    <td className="py-1">{u.output.toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="mt-1 text-xs text-muted">Multiply by the current prices on openai.com/api/pricing for the cost. Set a monthly spending limit in your OpenAI account.</p>
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Library index</p>
+          <p className="text-muted">
+            {status.indexed} of {status.total} items indexed for semantic search. Items are also indexed automatically the first time you ask about them.
+          </p>
+          <Button
+            size="sm"
+            className="mt-2"
+            disabled={progress !== null}
+            onClick={async () => {
+              setProgress('Starting…');
+              try {
+                const r = await aiClient.indexLibrary((done, pending) => setProgress(`Indexed ${done} · ${pending} to go…`));
+                toast(`Library indexed (${r.done} updated)`);
+                refetch();
+              } catch (e) {
+                toast(errorMessage(e), 'error');
+              } finally {
+                setProgress(null);
+              }
+            }}
+          >
+            {progress ?? 'Index my library'}
+          </Button>
+        </div>
+        <div className="rounded-lg bg-surface-2 p-3 text-xs text-muted">
+          <p className="font-medium text-ink">Privacy</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            <li>The AI only receives what you select (a page, collections, items or “Entire library”) — never everything automatically.</li>
+            <li>Items marked <b>Restricted</b> are never sent unless you explicitly allow it for that request.</li>
+            <li>Indexing (for search) sends text of non-restricted items to OpenAI’s embedding service.</li>
+            <li>Requests are sent with storage turned off (store: false). Your API key stays on the server.</li>
+          </ul>
+        </div>
+      </div>
     </Card>
   );
 }

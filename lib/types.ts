@@ -114,7 +114,7 @@ export interface UserSettings {
 }
 
 export interface SearchHit {
-  kind: 'collection' | 'page' | 'content' | 'article' | 'file' | 'capture' | 'work' | 'meeting' | 'map';
+  kind: 'collection' | 'page' | 'content' | 'article' | 'file' | 'capture' | 'work' | 'meeting' | 'map' | 'ai';
   id: string;
   title: string;
   snippet: string | null;
@@ -160,6 +160,7 @@ export interface Article extends ItemBase {
   key_findings: string;
   limitations: string;
   open_questions: string;
+  ai_summary?: string;
 }
 
 export interface FileRow extends ItemBase {
@@ -184,6 +185,22 @@ export interface Capture extends ItemBase {
   file_id: string | null;
   destination_collection_id: string | null;
   result_item_id: string | null;
+  ai_suggestions?: CaptureAiSuggestions | null;
+}
+
+export interface CaptureAiSuggestions {
+  title: string;
+  summary: string;
+  key_information: string[];
+  scientific_findings: string[];
+  learning_points: string[];
+  decisions_and_actions: string[];
+  suggested_tags: string[];
+  suggested_collection_ids: string[];
+  related_item_ids: string[];
+  generated_at: string;
+  model: string;
+  accepted?: boolean;
 }
 
 export interface Rect {

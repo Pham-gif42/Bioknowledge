@@ -569,6 +569,21 @@ export async function organizeCapture(c: Capture, collectionId: string): Promise
       content.push({ type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'Personal notes' }] });
       content.push(...(textToDoc(c.personal_notes).content as unknown[]));
     }
+    // An AI summary the user reviewed and accepted is added as its own, clearly labelled section.
+    const ai = c.ai_suggestions;
+    if (ai?.accepted && ai.summary) {
+      content.push({ type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'AI summary (generated, reviewed)' }] });
+      content.push(...(textToDoc(ai.summary).content as unknown[]));
+      const list = (label: string, items: string[]) => {
+        if (!items?.length) return;
+        content.push({ type: 'paragraph', content: [{ type: 'text', marks: [{ type: 'bold' }], text: label }] });
+        content.push({ type: 'bulletList', content: items.map((t) => ({ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: t }] }] })) });
+      };
+      list('Key information', ai.key_information);
+      list('Scientific findings', ai.scientific_findings);
+      list('Learning points', ai.learning_points);
+      list('Decisions and actions', ai.decisions_and_actions);
+    }
     const id = await createPage({
       title: c.title,
       collectionId,

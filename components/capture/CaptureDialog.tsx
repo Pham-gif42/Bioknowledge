@@ -49,7 +49,7 @@ export function CaptureDialog({ source: initialSource, collectionId: initialColl
     setTagInput('');
   };
 
-  async function save(direct: boolean) {
+  async function save(direct: boolean, withAi = false) {
     if (!hasContent) return;
     if (direct && !collectionId) {
       toast('Choose a collection first, or save to the Inbox.', 'error');
@@ -79,7 +79,8 @@ export function CaptureDialog({ source: initialSource, collectionId: initialColl
       } else {
         await refresh();
         closeDialog();
-        toast('Saved to the Capture Inbox');
+        if (withAi) router.push(`/inbox?item=${id}&ai=1`);
+        else toast('Saved to the Capture Inbox');
       }
     } catch (e) {
       toast(errorMessage(e), 'error');
@@ -95,8 +96,8 @@ export function CaptureDialog({ source: initialSource, collectionId: initialColl
       wide
       footer={
         <div className="flex w-full flex-wrap items-center gap-2">
-          <Button variant="ghost" disabled title="Arrives in Phase 5">
-            <Bot className="h-4 w-4" /> Process with AI <PhaseBadge phase={5} />
+          <Button variant="ghost" onClick={() => save(false, true)} disabled={!hasContent || busy !== null} title="Saves to the Inbox, then opens AI suggestions to review">
+            <Bot className="h-4 w-4" /> Process with AI
           </Button>
           <span className="flex-1" />
           <Button onClick={() => save(false)} disabled={!hasContent || busy !== null}>

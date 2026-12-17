@@ -32,10 +32,14 @@ import {
 import { IconButton, Input, PhaseBadge, Spinner } from '../ui';
 import { AutoSaveText, ItemCollections } from '../shared';
 import { TagRow } from '../pages/TagRow';
+import { LinkedItems } from '../journal/LinkedItems';
+import { AskAiButton } from '../ai/AiActions';
+import * as journal from '@/lib/journal';
+import * as maps from '@/lib/maps';
 import { useAction, useAnnotations, useCollections, useMemberships } from '@/lib/hooks';
 import * as docs from '@/lib/docs';
 import { setupWorker } from '@/lib/pdf';
-import { pickItem, promptText, toast } from '@/lib/store';
+import { openAskAi, pickItem, promptText, toast } from '@/lib/store';
 import { cn, errorMessage } from '@/lib/utils';
 import type { Annotation, FileRow, Rect } from '@/lib/types';
 
@@ -437,6 +441,32 @@ export default function PdfReader({ file, url, initialPage = 1 }: { file: FileRo
                       toast(`Added to “${target.title}”`);
                     })
                   }
+                  onExplain={() =>
+                    withSelection(async (s) => {
+                      openAskAi([{ id: file.id, title: file.title, type: 'file' }], `Explain this passage from page ${s.page} in plain language, and how it fits the rest of the document:\n\n"${s.quote.slice(0, 1500)}"`);
+                    })
+                  }
+                  onWorkEntry={() =>
+                    withSelection(async (s) => {
+                      const target = await pickItem({ title: 'Add the passage to which work entry?', types: ['work_entry'] });
+                      if (!target) return;
+                      const entry = await journal.getEntry(target.id);
+                      if (!entry) return;
+                      await journal.updateEntry(target.id, { notes: `${entry.notes ? `${entry.notes}\n\n` : ''}"${s.quote}"\n— ${citation}` });
+                      await journal.addLink(target.id, file.id, 'references');
+                      toast(`Added to “${target.title}”`);
+                    })
+                  }
+                  onMap={() =>
+                    withSelection(async (s) => {
+                      const target = await pickItem({ title: 'Add the passage to which map?', types: ['map'] });
+                      if (!target) return;
+                      const pageId = await docs.createPageFromQuote(s.quote.slice(0, 70) + (s.quote.length > 70 ? '…' : ''), s.quote, citation, homeCollection, href);
+                      await journal.addLink(pageId, file.id, 'derived_from');
+                      await maps.addNodes(target.id, [{ id: pageId, x: 0, y: 0 }, { id: file.id, x: 260, y: 0 }]);
+                      toast(`Added to the map “${target.title}” (as a new page linked to this PDF)`);
+                    })
+                  }
                   onClose={() => setSel(null)}
                 />
               )}
@@ -495,8 +525,10 @@ export default function PdfReader({ file, url, initialPage = 1 }: { file: FileRo
                             : 'Text extraction pending.'}
                     </p>
                   </Block>
-                  <Later icon={<Network className="h-4 w-4" />} title="Related knowledge" phase={4} />
-                  <Later icon={<Bot className="h-4 w-4" />} title="AI assistant" phase={5} />
+                  <Block title="Related information">
+                    <LinkedItems itemId={file.id} />
+                  </Block>
+                  <AskAiButton id={file.id} title={file.title} type="file" label="Ask AI about this document" />
                 </div>
               )}
             </div>
@@ -513,6 +545,9 @@ function SelectionBar({
   onNote,
   onNewPage,
   onAppend,
+  onExplain,
+  onWorkEntry,
+  onMap,
   onClose,
 }: {
   top: number;
@@ -520,6 +555,9 @@ function SelectionBar({
   onNote: () => void;
   onNewPage: () => void;
   onAppend: () => void;
+  onExplain: () => void;
+  onWorkEntry: () => void;
+  onMap: () => void;
   onClose: () => void;
 }) {
   // Keep the text selection alive while pressing these buttons.
@@ -548,14 +586,14 @@ function SelectionBar({
       <button type="button" className={btn} onClick={onAppend}>
         <Highlighter className="h-3.5 w-3.5" /> Add to page
       </button>
-      <button type="button" className={btn} disabled title="Phase 5">
-        <Bot className="h-3.5 w-3.5" /> Explain <PhaseBadge phase={5} />
+      <button type="button" className={btn} onClick={onExplain}>
+        <Bot className="h-3.5 w-3.5" /> Explain
       </button>
-      <button type="button" className={btn} disabled title="Phase 3">
-        <NotebookPen className="h-3.5 w-3.5" /> Work entry <PhaseBadge phase={3} />
+      <button type="button" className={btn} onClick={onWorkEntry}>
+        <NotebookPen className="h-3.5 w-3.5" /> Work entry
       </button>
-      <button type="button" className={btn} disabled title="Phase 4">
-        <ListTree className="h-3.5 w-3.5" /> Map <PhaseBadge phase={4} />
+      <button type="button" className={btn} onClick={onMap}>
+        <ListTree className="h-3.5 w-3.5" /> Map
       </button>
       <button type="button" className={btn} onClick={onClose} aria-label="Close">
         <X className="h-3.5 w-3.5" />

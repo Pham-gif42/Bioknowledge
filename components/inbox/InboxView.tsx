@@ -9,6 +9,7 @@ import { Button, EmptyState, Input, Loading, Modal, PhaseBadge } from '../ui';
 import { AutoSaveText } from '../shared';
 import { TagRow } from '../pages/TagRow';
 import { itemHref } from '../journal/LinkedItems';
+import { CaptureAiReview } from '../ai/AiActions';
 import { useAction, useCaptures, useCollections, useFile } from '@/lib/hooks';
 import * as docs from '@/lib/docs';
 import * as api from '@/lib/api';
@@ -17,7 +18,7 @@ import { CAPTURE_SOURCES, CAPTURE_STATUSES } from '@/lib/constants';
 import { cn, errorMessage, safeUrl, timeAgo } from '@/lib/utils';
 import type { Capture, CaptureStatus } from '@/lib/types';
 
-export function InboxView({ openId }: { openId?: string }) {
+export function InboxView({ openId, autoAi = false }: { openId?: string; autoAi?: boolean }) {
   const act = useAction();
   const { data: captures, isPending } = useCaptures();
   const [status, setStatus] = useState<CaptureStatus>('unprocessed');
@@ -163,7 +164,7 @@ export function InboxView({ openId }: { openId?: string }) {
         )}
       </div>
 
-      {current && <CaptureDetail capture={current} onClose={() => setOpenItem(null)} onOrganize={() => setOrganizing([current])} />}
+      {current && <CaptureDetail capture={current} autoAi={autoAi && current.id === openId} onClose={() => setOpenItem(null)} onOrganize={() => setOrganizing([current])} />}
       {organizing && (
         <OrganizeDialog
           items={organizing}
@@ -179,7 +180,9 @@ export function InboxView({ openId }: { openId?: string }) {
   );
 }
 
-function CaptureDetail({ capture: c, onClose, onOrganize }: { capture: Capture; onClose: () => void; onOrganize: () => void }) {
+function CaptureDetail({ capture: c, onClose, onOrganize, autoAi = false }: { capture: Capture; onClose: () => void; onOrganize: () => void; autoAi?: boolean }) {
+  const router = useRouter();
+  const [aiOpen, setAiOpen] = useState(autoAi);
   const act = useAction();
   const qc = useQueryClient();
   const { data: file } = useFile(c.file_id);
@@ -205,8 +208,8 @@ function CaptureDetail({ capture: c, onClose, onOrganize }: { capture: Capture; 
           >
             <Trash2 className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" disabled title="Arrives in Phase 5">
-            <Bot className="h-4 w-4" /> Process with AI <PhaseBadge phase={5} />
+          <Button variant="ghost" onClick={() => setAiOpen(true)}>
+            <Bot className="h-4 w-4" /> {c.ai_suggestions ? 'AI suggestions' : 'Process with AI'}
           </Button>
           <span className="flex-1" />
           {c.status !== 'archived' && (
@@ -257,7 +260,24 @@ function CaptureDetail({ capture: c, onClose, onOrganize }: { capture: Capture; 
             }} />
         </section>
         <TagRow itemId={c.id} />
+        {c.ai_suggestions?.accepted && (
+          <section className="rounded-lg border border-dashed border-line p-3">
+            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">AI summary (accepted, stored separately)</h3>
+            <p className="whitespace-pre-line text-ink">{c.ai_suggestions.summary}</p>
+          </section>
+        )}
       </div>
+      {aiOpen && (
+        <CaptureAiReview
+          capture={c}
+          onClose={() => setAiOpen(false)}
+          onOrganized={(href) => {
+            setAiOpen(false);
+            onClose();
+            router.push(href);
+          }}
+        />
+      )}
     </Modal>
   );
 }

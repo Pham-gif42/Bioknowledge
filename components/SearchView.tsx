@@ -19,9 +19,10 @@ const LABELS: Record<SearchHit['kind'], string> = {
   work: 'Work Journal',
   meeting: 'Meetings',
   map: 'Knowledge maps',
+  ai: 'AI conversations',
 };
 
-const KINDS = ['collection', 'page', 'content', 'article', 'file', 'capture', 'work', 'meeting', 'map'] as const;
+const KINDS = ['collection', 'page', 'content', 'article', 'file', 'capture', 'work', 'meeting', 'map', 'ai'] as const;
 
 function hrefFor(h: SearchHit) {
   if (h.kind === 'collection') return `/collections/${h.id}`;
@@ -31,6 +32,7 @@ function hrefFor(h: SearchHit) {
   if (h.kind === 'work') return `/journal/${h.id}`;
   if (h.kind === 'meeting') return `/meetings/${h.id}`;
   if (h.kind === 'map') return `/maps/${h.id}`;
+  if (h.kind === 'ai') return `/ai?c=${h.id}`;
   return `/pages/${h.id}`;
 }
 

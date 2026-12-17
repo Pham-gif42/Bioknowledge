@@ -60,7 +60,7 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'daily_work', label: 'Daily work activities' },
   { id: 'followups', label: 'Outstanding follow-up actions' },
   { id: 'maps', label: 'Recently updated knowledge maps' },
-  { id: 'ai_conversations', label: 'Recent AI conversations', phase: 5 },
+  { id: 'ai_conversations', label: 'Recent AI conversations' },
 ];
 
 export const MODULES: Record<'inbox' | 'articles' | 'journal' | 'map' | 'ai', { label: string; phase?: number }> = {
@@ -68,7 +68,7 @@ export const MODULES: Record<'inbox' | 'articles' | 'journal' | 'map' | 'ai', { 
   articles: { label: 'Articles & Files' },
   journal: { label: 'Work Journal' },
   map: { label: 'Knowledge Map' },
-  ai: { label: 'Ask AI', phase: 5 },
+  ai: { label: 'Ask AI' },
 };
 
 // ---------------------------------------------------------------------

@@ -6,6 +6,7 @@ import * as api from './api';
 import * as docs from './docs';
 import * as journal from './journal';
 import * as maps from './maps';
+import * as ai from './ai/client';
 import type { ItemType } from './types';
 import { toast } from './store';
 import { errorMessage } from './utils';
@@ -120,3 +121,9 @@ export const useRelationshipTypes = () =>
 export const useMaps = () => useQuery({ queryKey: ['maps'], queryFn: maps.listMaps });
 export const useMap = (id: string) => useQuery({ queryKey: ['map', id], queryFn: () => maps.getMap(id) });
 export const useMapNodes = (id: string) => useQuery({ queryKey: ['map-nodes', id], queryFn: () => maps.listNodes(id) });
+
+// ---------------------------------------------------------------------
+// Phase 5
+// ---------------------------------------------------------------------
+export const useAiStatus = () => useQuery({ queryKey: ['ai-status'], queryFn: ai.aiStatus, staleTime: 60_000, retry: 0 });
+export const useConversations = () => useQuery({ queryKey: ['ai-conversations'], queryFn: ai.listConversations });

@@ -118,8 +118,8 @@ lib/store.ts                   Tiny global stores: save status, toasts, dialogs,
 | PDF.js via react-pdf | 2 ✅ | In-app PDF reader; worker loaded from unpkg at the matching version |
 | Crossref / OpenAlex | 2 ✅ | Called from the browser; `/api/metadata` reads public page heads server-side with private-address blocking |
 | React Flow (@xyflow/react) | 4 ✅ | Knowledge maps; layouts are built in (`lib/layout.ts`), no Dagre/ELK needed |
-| OpenAI API + pgvector | 5 | Key in Vercel server env only; embeddings for semantic search |
-| Web search API (e.g. Tavily/Brave/Bing) | 5 | Only for the explicit Web Research mode |
+| OpenAI Responses + Embeddings API, pgvector | 5 ✅ | Called with `fetch` from `lib/ai/server.ts` (no SDK); web search via the Responses `web_search` tool; key in Vercel server env only |
+| Web search | 5 ✅ | OpenAI web search tool, only in Web / Combined modes |
 | Recharts, Mermaid, KaTeX | 6 | Chart, diagram and formula blocks |
 
 ## 7. Phased implementation plan
@@ -130,5 +130,5 @@ lib/store.ts                   Tiny global stores: save status, toasts, dialogs,
 | **2 — Capture & documents** ✅ | Capture Inbox, URL/DOI capture, file uploads, Articles & Files library, PDF reader with highlights, annotations, collection links | The same file appears in several collections without duplication |
 | **3 — Work** ✅ | Work Journal views, entry templates, meeting template, follow-up actions, calendar/timeline | Work entries reference existing knowledge and files |
 | **4 — Knowledge Map** ✅ | Relationships, backlinks panel, React Flow maps, source picker, layouts, filters, saved maps | Removing a node never deletes the original |
-| 5 — AI | Server AI routes, context picker, extraction + chunking, embeddings, cited answers, AI-assisted capture, suggested links, save answers | Assistant uses only the selected, authorised context |
+| **5 — AI** ✅ | Server AI routes, context picker, extraction + chunking, embeddings, cited answers, AI-assisted capture, suggested links, save answers | Assistant uses only the selected, authorised context |
 | 6 — Advanced | Slash menu & advanced blocks, charts/diagrams/formulas, sandboxed HTML, semantic global search, version history, import/restore, PDF & Markdown export, performance | — |

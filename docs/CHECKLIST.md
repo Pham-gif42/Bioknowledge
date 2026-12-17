@@ -164,5 +164,40 @@ Known simplifications: grouping is by information type (cluster layout + type fi
 13. Settings → add a relationship type “Replicates”, recolour it, remove “Applied to”.
 14. Full screen on iPad: pinch-zoom and pan.
 
-## Phase 5 — AI integration ☐
+## Phase 5 — AI integration ✅ (built December 2026)
+
+Requires running `supabase/migrations/0006_phase5_ai.sql` and adding `OPENAI_API_KEY` in Vercel (then redeploy). Without the key every AI button explains how to set it up; nothing else changes.
+
+- [x] Migration 0006: pgvector, `document_chunks` (with PDF page numbers), `ai_index`, `ai_conversations`, `ai_messages`, `ai_usage`; `match_chunks` semantic search under row-level security; `articles.ai_summary` and `captured_items.ai_suggestions` keep AI output separate from originals
+- [x] Server-only AI routes (`/api/ai/chat`, `/api/ai/task`, `/api/ai/index`, `/api/ai/status`) — key never reaches the browser; requests use the signed-in user’s session; ids validated; OpenAI `store: false`
+- [x] Retrieval workflow: capture → stored → text extracted → chunked → embedded → linked to source → user selects context → relevant chunks retrieved → answer with [S1] citations linking to the page / article / PDF page; index status tracked, re-indexed only when content changes; “Index my library” in Settings
+- [x] Ask AI workspace: conversation history, new / rename / delete / export Markdown, modes My Knowledge · Web Research · Combined (web via OpenAI web search with linked sources), context picker (items from any module, collections, entire library), streaming answers, Markdown with tables, source list
+- [x] Restricted items are never sent unless explicitly allowed (per conversation or per request, with a confirmation)
+- [x] Answer actions: copy (or copy a selection), save as knowledge page (labelled AI-generated, with source links and `references` / `derived_from` relationships), append to an existing page, save as work entry, link conversation to an article, map the cited sources
+- [x] Contextual “Ask AI” panel on pages, articles, files/PDFs, work entries and meetings; “Ask AI about this collection”; PDF selection → **Explain**, **Work entry**, **Map** (all now live)
+- [x] AI-assisted capture: title, summary, key information, findings, learning points, decisions/actions, tags, collection, related items — reviewed and edited before applying; accepted summaries become a labelled section when organised
+- [x] Meeting notes from a transcript: objective, discussion, takeaways, decisions, open questions, participants, action items — owners/deadlines only if stated; you tick what to apply
+- [x] AI week/month summaries from the Work Journal, saved as pages after review
+- [x] AI article summary (abstract + full PDF text when attached), saved only after approval and shown apart from the abstract
+- [x] AI-suggested connections: “Suggest connections” on any item creates *suggested* links (dashed on maps) that you approve or remove
+- [x] Settings → AI: models, usage this month (tokens per model), index status and indexing, privacy summary, setup steps
+- [x] Dashboard “Ask AI” quick action and “Recent AI conversations” widget; search covers conversation titles
+
+### Phase 5 test script
+
+1. Run migration 0006. In OpenAI create an API key (set a monthly limit). In Vercel add `OPENAI_API_KEY` → Redeploy. Settings → AI shows the models.
+2. Settings → **Index my library** → progress, then “x of y items indexed”.
+3. Ask AI → My Knowledge → + Collections → Gene Therapy → ask a question → streamed answer with [S1] chips → tap a chip → the source opens (PDF at the right page).
+4. Ask something not in your notes → it says it could not find it.
+5. Switch to **Web** → ask a current question → answer with web links. Try **Combined**.
+6. Mark a page Restricted → ask about its collection → notice “restricted item(s) were left out”.
+7. On an answer: select one paragraph → **New page** → only that part is saved, labelled AI-generated, with sources.
+8. Open an article → **Generate summary** → review → Save → it shows separately from the abstract. **Ask AI about this article**.
+9. PDF → select text → **Explain**.
+10. Capture → paste a ChatGPT conversation → **Process with AI** → edit suggestions → **Apply & organise**.
+11. Meeting with a transcript → **Generate notes from transcript** → tick sections → Apply.
+12. Work Journal → This week → **AI summary** → Save as page.
+13. Any page → Related information → **Suggest connections** → approve one (✓), remove another (×); open a map with both items → suggestion lines are dashed until approved.
+14. Settings → AI usage table shows requests and tokens.
+
 ## Phase 6 — Advanced functionality ☐

@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { Bot, CalendarDays, ChevronLeft, ChevronRight, FileText, Plus, Search, Users } from 'lucide-react';
 import { Button, EmptyState, Input, Loading, Modal, PhaseBadge } from '../ui';
 import { ActionList } from './ActionList';
+import { PeriodAiSummary } from '../ai/AiActions';
 import { useActions, useActivityTypes, useCollections, useEntries, useMeetings, useRefresh } from '@/lib/hooks';
 import * as journal from '@/lib/journal';
 import { openNewWork, toast } from '@/lib/store';
@@ -201,9 +202,7 @@ function PeriodHeader({ label, onPrev, onNext, onToday, summary }: { label: stri
         Today
       </Button>
       <span className="flex-1" />
-      <Button size="sm" variant="ghost" disabled title="Arrives in Phase 5">
-        <Bot className="h-4 w-4" /> AI summary <PhaseBadge phase={5} />
-      </Button>
+      <PeriodAiSummary from={summary.from} to={summary.to} title={summary.title} />
       <Button size="sm" onClick={() => setOpen(true)}>
         <FileText className="h-4 w-4" /> Compile summary page
       </Button>

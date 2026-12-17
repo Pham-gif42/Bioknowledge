@@ -8,6 +8,8 @@ import { Archive, BookOpenText, Bot, ExternalLink, FileUp, Link2, Network, Penci
 import { Button, EmptyState, Field, IconButton, Input, Loading, Menu, Modal, PhaseBadge, Textarea } from '../ui';
 import { AutoSaveText, ItemCollections, ReadingSelect } from '../shared';
 import { TagRow } from '../pages/TagRow';
+import { LinkedItems } from '../journal/LinkedItems';
+import { ArticleAiSummary, AskAiButton } from '../ai/AiActions';
 import { useAction, useAnnotations, useArticle, useFile } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import * as docs from '@/lib/docs';
@@ -176,8 +178,8 @@ function ArticleBody({ a }: { a: Article }) {
             {a.abstract ? <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{a.abstract}</p> : <p className="text-sm text-muted">No abstract. Add one under “Edit details”.</p>}
           </Section>
 
-          <Section title="AI summary" badge={<PhaseBadge phase={5} />}>
-            <p className="text-sm text-muted">An optional summary, kept clearly separate from the original abstract, arrives with the AI phase.</p>
+          <Section title="AI summary">
+            <ArticleAiSummary articleId={a.id} saved={a.ai_summary ?? ''} onSaved={(v) => qc.setQueryData<Article | null>(['article', a.id], (old) => (old ? { ...old, ai_summary: v } : old))} />
           </Section>
 
           <Section title="Personal notes">
@@ -209,9 +211,10 @@ function ArticleBody({ a }: { a: Article }) {
               <Row k="Modified" v={formatDate(a.updated_at, true)} />
             </dl>
           </SideCard>
-          <Later icon={<Network className="h-4 w-4" />} title="Related articles & knowledge pages" phase={4} />
-          <Later icon={<Link2 className="h-4 w-4" />} title="Linked work activities" phase={3} />
-          <Later icon={<Bot className="h-4 w-4" />} title="Ask AI about this article" phase={5} />
+          <SideCard title="Related information">
+            <LinkedItems itemId={a.id} />
+          </SideCard>
+          <AskAiButton id={a.id} title={a.title} type="article" label="Ask AI about this article" />
         </aside>
       </div>
 

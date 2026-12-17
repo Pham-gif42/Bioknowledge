@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Link2, Paperclip, Sparkles, X } from 'lucide-react';
-import { PhaseBadge } from '../ui';
+import { SuggestLinksButton } from '../ai/AiActions';
 import { useAction, useLinks, useRelationshipTypes } from '@/lib/hooks';
 import * as journal from '@/lib/journal';
 import * as docs from '@/lib/docs';
@@ -25,7 +25,9 @@ export const itemHref = (type: ItemType | string, id: string) =>
             ? `/inbox?item=${id}`
             : type === 'map'
               ? `/maps/${id}`
-              : `/pages/${id}`;
+              : type === 'ai_conversation'
+                ? `/ai?c=${id}`
+                : `/pages/${id}`;
 
 /**
  * Related information for any item: links it makes ("→"), backlinks from
@@ -90,9 +92,16 @@ export function LinkedItems({ itemId }: { itemId: string }) {
       )}
       <div>
         <p className="mb-0.5 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted">
-          <Sparkles className="h-3 w-3" /> AI-suggested {suggested.length === 0 && <PhaseBadge phase={5} />}
+          <Sparkles className="h-3 w-3" /> AI-suggested
         </p>
-        {suggested.length > 0 ? <ul className="space-y-0.5 border-l-2 border-dashed border-line pl-2">{suggested.map(row)}</ul> : null}
+        {suggested.length > 0 ? (
+          <ul className="space-y-0.5 border-l-2 border-dashed border-line pl-2">{suggested.map(row)}</ul>
+        ) : (
+          <p className="text-xs text-muted">None. Suggestions appear here for you to approve (✓) or remove (×).</p>
+        )}
+        <div className="mt-1">
+          <SuggestLinksButton itemId={itemId} />
+        </div>
       </div>
       {approved.length === 0 && <p className="text-sm text-muted">Nothing linked yet.</p>}
 

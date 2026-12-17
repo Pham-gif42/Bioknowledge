@@ -232,6 +232,7 @@ function CollectionMenu({ collection, onManageTabs }: { collection: Collection; 
       label="Collection options"
       items={[
         { label: 'Manage tabs', icon: <LayoutList className="h-4 w-4" />, onClick: onManageTabs },
+        { label: 'Ask AI about this collection', icon: <span className="text-sm">🤖</span>, onClick: () => router.push(`/ai?collection=${collection.id}`) },
         {
           label: 'Duplicate structure',
           icon: <Copy className="h-4 w-4" />,

@@ -80,7 +80,8 @@ export type DialogReq =
   | { kind: 'picker'; title: string; types: ItemType[]; exclude?: string[]; resolve: (v: ItemSummary | null) => void }
   | { kind: 'newWork'; what: 'work_entry' | 'meeting'; collectionId?: string; date?: string }
   | { kind: 'insight'; text: string; sourceId: string; citation: string; href: string; suggestedTitle: string }
-  | { kind: 'newMap'; preset?: { title?: string; itemIds?: string[] } };
+  | { kind: 'newMap'; preset?: { title?: string; itemIds?: string[] } }
+  | { kind: 'askAi'; items: { id: string; title: string; type: string }[]; question?: string };
 
 const dialogStore = createStore<DialogReq | null>(null);
 export const useDialog = () => useStore(dialogStore);
@@ -114,6 +115,9 @@ export const openSaveInsight = (o: { text: string; sourceId: string; citation: s
   dialogStore.set({ kind: 'insight', ...o });
 
 export const openNewMap = (preset?: { title?: string; itemIds?: string[] }) => dialogStore.set({ kind: 'newMap', preset });
+
+/** Open the contextual AI panel about one or more items. */
+export const openAskAi = (items: { id: string; title: string; type: string }[], question?: string) => dialogStore.set({ kind: 'askAi', items, question });
 
 // ---------------------------------------------------------------------
 // Mobile navigation drawer
