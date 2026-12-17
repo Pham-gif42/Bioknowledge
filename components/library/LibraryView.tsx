@@ -12,6 +12,7 @@ import { openAddArticle, toast } from '@/lib/store';
 import { READING_STATUSES } from '@/lib/constants';
 import { cn, errorMessage, timeAgo } from '@/lib/utils';
 import type { FileRow } from '@/lib/types';
+import { openInWindow } from './openInWindow';
 
 export function LibraryView({ initialTab }: { initialTab: 'articles' | 'files' }) {
   const [tab, setTab] = useState<'articles' | 'files'>(initialTab);
@@ -137,7 +138,7 @@ function ArticlesSection() {
         <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
           {shown.map((a) => (
             <li key={a.id}>
-              <Link href={`/articles/${a.id}`} className="block px-4 py-3 hover:bg-surface-2">
+              <Link href={`/articles/${a.id}`} className="block px-4 py-3 hover:bg-surface-2" onClick={(e) => openInWindow(e, a.id)}>
                 <div className="flex items-start gap-2">
                   <span className="min-w-0 flex-1 font-medium leading-snug text-ink">{a.title}</span>
                   {a.is_favorite && <Star className="mt-0.5 h-3.5 w-3.5 fill-current text-amber-500" />}

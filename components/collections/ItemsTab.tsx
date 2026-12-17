@@ -12,6 +12,7 @@ import * as api from '@/lib/api';
 import * as docs from '@/lib/docs';
 import { openAddArticle, pickItem } from '@/lib/store';
 import type { Collection, CollectionTab } from '@/lib/types';
+import { openInWindow } from '../library/openInWindow';
 
 /** The Articles and Files tabs of a collection: links into the central library. */
 export function ItemsTab({ collection, tab }: { collection: Collection; tab: CollectionTab }) {
@@ -80,7 +81,7 @@ export function ItemsTab({ collection, tab }: { collection: Collection; tab: Col
         <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
           {articles.map((a) => (
             <li key={a.id} className="flex items-center gap-1 pr-1">
-              <Link href={`/articles/${a.id}`} className="min-w-0 flex-1 px-4 py-3 hover:bg-surface-2">
+              <Link href={`/articles/${a.id}`} className="min-w-0 flex-1 px-4 py-3 hover:bg-surface-2" onClick={(e) => openInWindow(e, a.id)}>
                 <div className="flex items-start gap-2">
                   <span className="min-w-0 flex-1 font-medium leading-snug text-ink">{a.title}</span>
                   <ReadingBadge status={a.reading_status} />

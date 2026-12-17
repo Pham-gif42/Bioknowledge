@@ -13,7 +13,8 @@ import { ArticleAiSummary, AskAiButton } from '../ai/AiActions';
 import { useAction, useAnnotations, useArticle, useFile } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import * as docs from '@/lib/docs';
-import { confirmAction, openMoveDialog, toast } from '@/lib/store';
+import { confirmAction, openArticleWindow, openMoveDialog, toast } from '@/lib/store';
+import { TextHighlighter } from './TextHighlighter';
 import { formatDate, safeUrl } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import type { Article } from '@/lib/types';
@@ -116,6 +117,9 @@ function ArticleBody({ a }: { a: Article }) {
               {[a.journal, a.publisher && a.publisher !== a.journal ? a.publisher : '', a.published_date].filter(Boolean).join(' · ')}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+              <Button variant="primary" onClick={() => openArticleWindow(a.id)}>
+                <BookOpenText className="h-4 w-4" /> Open reader
+              </Button>
               <ReadingSelect value={a.reading_status} onChange={(v) => act(() => save({ reading_status: v }))} />
               {doiUrl && (
                 <a href={doiUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-accent hover:bg-surface-2">
@@ -146,9 +150,9 @@ function ArticleBody({ a }: { a: Article }) {
                     {pdf.text_status === 'needs_ocr' ? ' · scanned — text search needs OCR' : ''}
                   </p>
                 </div>
-                <Link href={`/files/${pdf.id}`} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-medium text-on-accent">
+                <Button variant="secondary" onClick={() => openArticleWindow(a.id)}>
                   <BookOpenText className="h-4 w-4" /> Read PDF
-                </Link>
+                </Button>
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-3">
@@ -175,7 +179,7 @@ function ArticleBody({ a }: { a: Article }) {
           </section>
 
           <Section title="Abstract">
-            {a.abstract ? <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{a.abstract}</p> : <p className="text-sm text-muted">No abstract. Add one under “Edit details”.</p>}
+            {a.abstract ? <TextHighlighter articleId={a.id} articleTitle={a.title} text={a.abstract} /> : <p className="text-sm text-muted">No abstract. Add one under “Edit details”.</p>}
           </Section>
 
           <Section title="AI summary">

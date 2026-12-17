@@ -212,7 +212,11 @@ export interface Rect {
 
 export interface Annotation {
   id: string;
-  file_id: string;
+  file_id: string | null;
+  article_id?: string | null;
+  text_field?: string;
+  text_start?: number | null;
+  text_end?: number | null;
   page_number: number;
   quote: string;
   note: string;

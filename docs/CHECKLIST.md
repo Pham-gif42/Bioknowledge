@@ -200,4 +200,15 @@ Requires running `supabase/migrations/0006_phase5_ai.sql` and adding `OPENAI_API
 13. Any page → Related information → **Suggest connections** → approve one (✓), remove another (×); open a map with both items → suggestion lines are dashed until approved.
 14. Settings → AI usage table shows requests and tokens.
 
+## Article reader window ✅
+
+- [x] Clicking an article (Articles & Files, a collection's Articles tab) opens it in a pop-up reader window; ⌘/Ctrl-click still opens the full page; “Open reader” / “Read PDF” on the article page
+- [x] Window: maximize / restore, Escape or clicking outside closes, “open full page” button, favourite star; closes itself when a link leaves the window
+- [x] With a PDF: the full PDF reader inside the window (highlight in 4 colours, notes, add to page, explain, search, outline); its Notes panel edits the article's notes
+- [x] Without a PDF: reading layout of the abstract with highlighting and notes (migration 0007), notes side panel, “Upload PDF”
+- [x] Notes tab: AI summary, personal notes, key findings, limitations, open questions, all highlights, tags, collections, related information
+- [x] Migration 0007: `annotations.article_id` + character positions; highlights are re-found by their quoted words if the abstract is edited
+
+Test: run migration 0007 → Articles & Files → tap an article → window opens → select words in the abstract → pick a colour → it stays highlighted after closing and reopening → tap the highlight → add a note → Notes tab lists it. With a PDF attached: the PDF opens in the window → highlight a passage → right panel “Article notes” → type → the same text shows on the full article page.
+
 ## Phase 6 — Advanced functionality ☐

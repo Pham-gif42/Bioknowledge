@@ -6,6 +6,7 @@ import { DatabaseZap } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { DialogHost, ToastHost } from '../DialogHost';
+import { ArticleWindowHost } from '../library/ArticleWindow';
 import { EmptyState, Loading } from '../ui';
 import * as api from '@/lib/api';
 import { useSettings } from '@/lib/hooks';
@@ -74,6 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </main>
       </div>
+      <ArticleWindowHost />
       <DialogHost />
       <ToastHost />
     </div>

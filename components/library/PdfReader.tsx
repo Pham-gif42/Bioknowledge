@@ -59,7 +59,23 @@ function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
-export default function PdfReader({ file, url, initialPage = 1 }: { file: FileRow; url: string; initialPage?: number }) {
+export default function PdfReader({
+  file,
+  url,
+  initialPage = 1,
+  embedded = false,
+  notesPanel,
+  notesLabel = 'Notes',
+}: {
+  file: FileRow;
+  url: string;
+  initialPage?: number;
+  /** Inside the article window: fill the window and leave full screen to it. */
+  embedded?: boolean;
+  /** Replaces the "Notes" panel (e.g. the article's own notes). */
+  notesPanel?: ReactNode;
+  notesLabel?: string;
+}) {
   const router = useRouter();
   const act = useAction();
   const { data: annotations = [] } = useAnnotations(file.id);
@@ -89,7 +105,9 @@ export default function PdfReader({ file, url, initialPage = 1 }: { file: FileRo
 
   // Panels open by default on wide screens.
   useEffect(() => {
-    if (window.innerWidth >= 1280) {
+    if (embedded) {
+      if (window.innerWidth >= 1024) setRight('highlights');
+    } else if (window.innerWidth >= 1280) {
       setLeft('thumbs');
       setRight('highlights');
     }
@@ -227,13 +245,13 @@ export default function PdfReader({ file, url, initialPage = 1 }: { file: FileRo
   const docOptions = useMemo(() => ({ isEvalSupported: false }), []);
 
   return (
-    <div className={cn('flex flex-col bg-bg', fullscreen ? 'fixed inset-0 z-40' : 'h-[calc(100dvh-3.5rem)]')}>
+    <div className={cn('flex flex-col bg-bg', fullscreen ? 'fixed inset-0 z-40' : embedded ? 'h-full' : 'h-[calc(100dvh-3.5rem)]')}>
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-1 border-b border-line bg-surface px-2 py-1.5">
         <IconButton label="Pages, outline and search" onClick={() => setLeft((l) => (l ? null : 'thumbs'))}>
           <PanelLeft className="h-4 w-4" />
         </IconButton>
-        <span className="mx-1 hidden min-w-0 max-w-[16rem] truncate text-sm font-medium text-ink sm:inline">{file.title}</span>
+        {!embedded && <span className="mx-1 hidden min-w-0 max-w-[16rem] truncate text-sm font-medium text-ink sm:inline">{file.title}</span>}
         <span className="flex-1" />
         <IconButton label="Previous page" onClick={() => go(page - 1)} disabled={page <= 1}>
           <ChevronLeft className="h-4 w-4" />
@@ -269,9 +287,11 @@ export default function PdfReader({ file, url, initialPage = 1 }: { file: FileRo
         <IconButton label="Zoom in" onClick={() => setScale((s) => Math.min(3, +(s + 0.15).toFixed(2)))}>
           <Plus className="h-4 w-4" />
         </IconButton>
-        <IconButton label={fullscreen ? 'Exit full screen' : 'Full screen'} onClick={() => setFullscreen((f) => !f)}>
-          {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-        </IconButton>
+        {!embedded && (
+          <IconButton label={fullscreen ? 'Exit full screen' : 'Full screen'} onClick={() => setFullscreen((f) => !f)}>
+            {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          </IconButton>
+        )}
         <IconButton label="Highlights, notes and details" onClick={() => setRight((r) => (r ? null : 'highlights'))}>
           <PanelRight className="h-4 w-4" />
         </IconButton>
@@ -476,12 +496,12 @@ export default function PdfReader({ file, url, initialPage = 1 }: { file: FileRo
 
         {/* Right panel */}
         {right && (
-          <aside className="absolute inset-y-0 right-0 z-20 flex w-80 flex-col border-l border-line bg-surface shadow-xl xl:static xl:shadow-none">
+          <aside className={cn('absolute inset-y-0 right-0 z-20 flex w-80 flex-col border-l border-line bg-surface shadow-xl', embedded ? 'lg:static lg:shadow-none' : 'xl:static xl:shadow-none')}>
             <div className="flex gap-1 border-b border-line p-1.5">
               {(
                 [
                   ['highlights', `Highlights${annotations.length ? ` (${annotations.length})` : ''}`],
-                  ['notes', 'Notes'],
+                  ['notes', notesLabel],
                   ['info', 'Details'],
                 ] as const
               ).map(([id, label]) => (
@@ -500,7 +520,8 @@ export default function PdfReader({ file, url, initialPage = 1 }: { file: FileRo
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
               {right === 'highlights' && <HighlightList annotations={annotations} current={page} onGo={go} />}
-              {right === 'notes' && (
+              {right === 'notes' && notesPanel}
+              {right === 'notes' && !notesPanel && (
                 <div className="space-y-3">
                   <p className="text-xs text-muted">Notes about this whole document.</p>
                   <AutoSaveText label="Document notes" value={file.notes} onSave={(v) => docs.updateFileNotes(file.id, v)} invalidate={['file', file.id]} className="min-h-40" />

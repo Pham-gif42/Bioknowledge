@@ -414,6 +414,15 @@ export async function addAnnotation(a: { file_id: string; page_number: number; q
   return must<Annotation>(await sb().from('annotations').insert(a).select('*').single());
 }
 
+/** Highlights made on the article's own text (abstract), not on a PDF page. */
+export async function listArticleAnnotations(articleId: string): Promise<Annotation[]> {
+  return must(await sb().from('annotations').select('*').eq('article_id', articleId).order('text_start').order('created_at'));
+}
+
+export async function addTextAnnotation(a: { article_id: string; text_field: string; text_start: number; text_end: number; quote: string; note?: string; color?: string }) {
+  return must<Annotation>(await sb().from('annotations').insert({ ...a, page_number: 1, rects: [] }).select('*').single());
+}
+
 export async function updateAnnotation(id: string, patch: Partial<Pick<Annotation, 'note' | 'color'>>) {
   must(await sb().from('annotations').update(patch).eq('id', id));
 }

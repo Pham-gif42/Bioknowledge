@@ -87,6 +87,8 @@ export const useFile = (id: string | null | undefined) =>
 export const useCaptures = () => useQuery({ queryKey: ['captures'], queryFn: docs.listCaptures });
 export const useAnnotations = (fileId: string) =>
   useQuery({ queryKey: ['annotations', fileId], queryFn: () => docs.listAnnotations(fileId) });
+export const useArticleAnnotations = (articleId: string) =>
+  useQuery({ queryKey: ['annotations', articleId], queryFn: () => docs.listArticleAnnotations(articleId), retry: false });
 export const useMembershipMap = (ids: string[]) =>
   useQuery({ queryKey: ['membership-map', ids], queryFn: () => docs.membershipsFor(ids), enabled: ids.length > 0 });
 export const useTagMap = (ids: string[]) =>

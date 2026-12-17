@@ -123,5 +123,11 @@ export const openAskAi = (items: { id: string; title: string; type: string }[], 
 // Mobile navigation drawer
 // ---------------------------------------------------------------------
 const navStore = createStore(false);
+// The article reader window (sits under dialogs, so prompts open on top of it)
+const readerStore = createStore<string | null>(null);
+export const useReader = () => useStore(readerStore);
+export const openArticleWindow = (id: string) => readerStore.set(id);
+export const closeArticleWindow = () => readerStore.set(null);
+
 export const useNavOpen = () => useStore(navStore);
 export const setNavOpen = (v: boolean) => navStore.set(v);
