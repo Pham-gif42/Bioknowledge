@@ -95,7 +95,39 @@ Known limits (scheduled later): OCR for scanned PDFs; Office file previews and t
 15. Move a file to the trash → Archive & Trash → Restore; then delete permanently → it no longer downloads.
 16. Upload a scanned (image-only) PDF → reader shows the “needs OCR” notice.
 
-## Phase 3 — Professional work ☐
+## Phase 3 — Professional work workspace ✅ (built December 2026)
+
+Requires running `supabase/migrations/0004_phase3_work_journal.sql` once in the Supabase SQL Editor.
+
+- [x] Migration 0004: `activity_types` (8 editable defaults per user), `work_entries`, `meeting_records`, `action_items`, `work_templates`; search covers entries and meetings
+- [x] Work Journal views: Today (with due/overdue follow-ups), This week, Month overview (stats by type), Calendar (month grid, tap a day to see / add), Timeline, All, Ongoing, Completed, Follow-ups
+- [x] Work entry: title, date, activity type, status, objective, detailed notes, progress, observations, findings, decisions, challenges, open questions, next steps (all optional, autosave), custom fields, tags, collections, follow-up actions, related articles / pages / activities, attachments
+- [x] Meetings: title, date, time, participants, collapsible original transcript (kept as pasted), objective, discussion, key takeaways, decisions, open questions, action items, attachments, related knowledge — nothing is filled in automatically
+- [x] Each key takeaway can be saved on its own as a knowledge page in one or several collections, or appended to an existing page
+- [x] “Save to knowledge” on findings, decisions and open questions — the page quotes the insight, cites its source and links back (`derived_from` relationship)
+- [x] Follow-up actions: description, due date, status, priority, optional responsible person, source; overdue highlighted
+- [x] Templates (“Save as template”, choose when creating, manage in Settings); editable activity types in Settings
+- [x] Compiled week / month summary page, every line linked to its source (AI summaries labelled Phase 5)
+- [x] Collection **Activities** tab live; Capture Inbox organises transcripts into meetings and work updates into entries
+- [x] Dashboard: Record a meeting / Add work activity; widgets for recent meetings, this week’s work, open follow-ups
+
+### Phase 3 test script
+
+1. Run migration 0004 → Success.
+2. Dashboard → **Add work activity** → title, today, “Technical work”, link to Lab Automation → fill Objective, Findings, Next steps. Reload → kept.
+3. Add a custom field “Instrument”. Menu → **Save as template** “Lab day”.
+4. Add two follow-up actions, one due yesterday (shows red); tick one off.
+5. Related: link an article and upload an attachment.
+6. **Save to knowledge** on Findings → new page in Gene Therapy *and* Lab Automation → it appears in both and links back.
+7. **Record a meeting** → participants, transcript, three key takeaways (one per line) → save one to a collection, append another to an existing page; add an action item.
+8. Work Journal → Today, This week, Month, Calendar (tap a day, add there), Timeline, Ongoing/Completed, Follow-ups.
+9. This week → **Compile summary page**.
+10. New activity from the “Lab day” template → Instrument field pre-added.
+11. Settings → add, recolour, reorder and remove an activity type.
+12. Lab Automation → **Activities** tab shows the entry; add a meeting from there.
+13. Capture → “Meeting transcript” → Inbox → Organise → a meeting record opens.
+14. Global search a word from a finding → “Work Journal” result.
+
 ## Phase 4 — Knowledge Map ☐
 ## Phase 5 — AI integration ☐
 ## Phase 6 — Advanced functionality ☐

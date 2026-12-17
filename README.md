@@ -2,7 +2,7 @@
 
 A connected workspace for scientific research, daily work and continuous learning — collections, pages with their own tabs, a rich-text editor, and (in later phases) a capture inbox, article & PDF library, work journal, knowledge maps and a source-citing AI assistant.
 
-**Status: Phases 1–2 built** (foundation; capture & documents). See [`docs/CHECKLIST.md`](docs/CHECKLIST.md) for exactly what works today and what each later phase adds. Features that are planned but not built are visibly labelled with a “Phase N” badge and are not clickable.
+**Status: Phases 1–3 built** (foundation; capture & documents; work journal). See [`docs/CHECKLIST.md`](docs/CHECKLIST.md) for exactly what works today and what each later phase adds. Features that are planned but not built are visibly labelled with a “Phase N” badge and are not clickable.
 
 | Document | What it covers |
 |---|---|
@@ -28,6 +28,7 @@ A connected workspace for scientific research, daily work and continuous learnin
    - `0001_phase1_foundation.sql`
    - `0002_phase2_capture_documents.sql` (also creates the private `files` storage bucket)
    - `0003_api_access_grants.sql` (lets the app reach the tables)
+   - `0004_phase3_work_journal.sql`
    Each file is safe to run again.
 3. **Project Settings → API** (or **Connect**). Copy:
    - the **Project URL** → this is `NEXT_PUBLIC_SUPABASE_URL`
