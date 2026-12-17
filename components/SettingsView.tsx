@@ -92,11 +92,11 @@ export function SettingsView() {
         <ul className="grid gap-2 text-sm sm:grid-cols-2">
           {[
             ['Custom templates', 6],
-            ['Tag management', 2],
+            ['Tag management', 6],
             ['Activity types', 3],
             ['Relationship types', 4],
             ['AI configuration & usage costs', 5],
-            ['File storage management', 2],
+            ['File storage overview', 6],
             ['Privacy preferences for AI', 5],
             ['Import & full backup with files', 6],
           ].map(([label, phase]) => (

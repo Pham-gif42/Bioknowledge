@@ -18,6 +18,7 @@ import {
 import { Button, EmptyState, Loading, Menu, Modal, PhaseBadge } from '../ui';
 import { PagesTab } from './PagesTab';
 import { OverviewTab } from './OverviewTab';
+import { ItemsTab } from './ItemsTab';
 import { useAction, useCollection, useFolders, usePlacements, useTabs } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import { confirmAction, openCollectionEditor, promptText } from '@/lib/store';
@@ -195,6 +196,8 @@ export function CollectionView({ id, tabId, folderId }: { id: string; tabId: str
               placements={placements}
               folderId={folderId}
             />
+          ) : active.kind === 'articles' || active.kind === 'files' ? (
+            <ItemsTab key={active.id} collection={collection} tab={active} />
           ) : (
             <ComingSoonTab tab={active} />
           )}

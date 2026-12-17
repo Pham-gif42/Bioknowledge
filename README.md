@@ -2,7 +2,7 @@
 
 A connected workspace for scientific research, daily work and continuous learning — collections, pages with their own tabs, a rich-text editor, and (in later phases) a capture inbox, article & PDF library, work journal, knowledge maps and a source-citing AI assistant.
 
-**Status: Phase 1 (foundation) built.** See [`docs/CHECKLIST.md`](docs/CHECKLIST.md) for exactly what works today and what each later phase adds. Features that are planned but not built are visibly labelled with a “Phase N” badge and are not clickable.
+**Status: Phases 1–2 built** (foundation; capture & documents). See [`docs/CHECKLIST.md`](docs/CHECKLIST.md) for exactly what works today and what each later phase adds. Features that are planned but not built are visibly labelled with a “Phase N” badge and are not clickable.
 
 | Document | What it covers |
 |---|---|
@@ -24,7 +24,10 @@ A connected workspace for scientific research, daily work and continuous learnin
 ## 2. Set up Supabase (about 10 minutes)
 
 1. Go to https://supabase.com → **New project**. Pick a name (e.g. `bioknowledge`), a strong database password (store it in your password manager), and the region closest to you.
-2. When the project is ready: **SQL Editor → New query**. Open `supabase/migrations/0001_phase1_foundation.sql` from this repository, copy **all** of it, paste, and press **Run**. You should see “Success”. (It is safe to run again.)
+2. When the project is ready: **SQL Editor → New query**. Run each file in `supabase/migrations/` **in number order** — copy all of it, paste, press **Run**, wait for “Success”, then the next:
+   - `0001_phase1_foundation.sql`
+   - `0002_phase2_capture_documents.sql` (also creates the private `files` storage bucket)
+   Each file is safe to run again.
 3. **Project Settings → API** (or **Connect**). Copy:
    - the **Project URL** → this is `NEXT_PUBLIC_SUPABASE_URL`
    - the **publishable** key (older projects: **anon public** key) → this is `NEXT_PUBLIC_SUPABASE_ANON_KEY`

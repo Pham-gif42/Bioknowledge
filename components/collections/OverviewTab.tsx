@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FilePlus2 } from 'lucide-react';
 import { Button, EmptyState, PhaseBadge } from '../ui';
 import { PageLink } from '../pages/PageViews';
-import { useAction } from '@/lib/hooks';
+import { useAction, useCollectionStats } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import { TAB_KINDS } from '@/lib/constants';
 import { formatDate } from '@/lib/utils';
@@ -22,6 +22,8 @@ export function OverviewTab({
 }) {
   const router = useRouter();
   const act = useAction();
+  const { data: stats = {} } = useCollectionStats();
+  const s = stats[collection.id];
   const recent = [...placements].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 8);
   const favorites = placements.filter((p) => p.is_favorite).slice(0, 6);
 
@@ -73,10 +75,12 @@ export function OverviewTab({
               <dd className="text-ink">{placements.length}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-muted">Articles & files</dt>
-              <dd>
-                <PhaseBadge phase={2} />
-              </dd>
+              <dt className="text-muted">Articles</dt>
+              <dd className="text-ink">{s?.articles ?? 0}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted">Files</dt>
+              <dd className="text-ink">{s?.files ?? 0}</dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-muted">Created</dt>

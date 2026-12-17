@@ -16,10 +16,9 @@ export const TAB_KINDS: Record<TabKind, { label: string; phase?: number; blurb: 
   custom: { label: 'Custom', blurb: 'Your own mix of folders and pages.' },
   articles: {
     label: 'Articles',
-    phase: 2,
     blurb: 'Scientific publications and online articles linked to this collection — captured by URL, DOI or PDF.',
   },
-  files: { label: 'Files', phase: 2, blurb: 'PDFs, spreadsheets and other documents, stored once and linked here.' },
+  files: { label: 'Files', blurb: 'PDFs, spreadsheets and other documents, stored once and linked here.' },
   activities: { label: 'Activities', phase: 3, blurb: 'Work Journal entries and meetings related to this collection.' },
   connections: {
     label: 'Connections',
@@ -55,9 +54,9 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'recent_pages', label: 'Recently opened pages' },
   { id: 'recently_updated', label: 'Recently updated pages' },
   { id: 'favorites', label: 'Favorite pages' },
-  { id: 'recent_captures', label: 'Recently captured information', phase: 2 },
-  { id: 'recent_uploads', label: 'Recently uploaded documents', phase: 2 },
-  { id: 'to_read', label: 'Articles to read', phase: 2 },
+  { id: 'recent_captures', label: 'Recently captured information' },
+  { id: 'recent_uploads', label: 'Recently uploaded documents' },
+  { id: 'to_read', label: 'Articles to read' },
   { id: 'recent_meetings', label: 'Recent meetings', phase: 3 },
   { id: 'daily_work', label: 'Daily work activities', phase: 3 },
   { id: 'followups', label: 'Outstanding follow-up actions', phase: 3 },
@@ -65,10 +64,48 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'ai_conversations', label: 'Recent AI conversations', phase: 5 },
 ];
 
-export const MODULES = {
-  inbox: { label: 'Capture Inbox', phase: 2 },
-  articles: { label: 'Articles & Files', phase: 2 },
+export const MODULES: Record<'inbox' | 'articles' | 'journal' | 'map' | 'ai', { label: string; phase?: number }> = {
+  inbox: { label: 'Capture Inbox' },
+  articles: { label: 'Articles & Files' },
   journal: { label: 'Work Journal', phase: 3 },
   map: { label: 'Knowledge Map', phase: 4 },
   ai: { label: 'Ask AI', phase: 5 },
-} as const;
+};
+
+// ---------------------------------------------------------------------
+// Phase 2
+// ---------------------------------------------------------------------
+export const READING_STATUSES: { id: 'to_read' | 'reading' | 'reviewed' | 'important' | 'archived'; label: string; tone: string }[] = [
+  { id: 'to_read', label: 'To read', tone: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200' },
+  { id: 'reading', label: 'Reading', tone: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200' },
+  { id: 'reviewed', label: 'Reviewed', tone: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' },
+  { id: 'important', label: 'Important', tone: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200' },
+  { id: 'archived', label: 'Archived', tone: 'bg-surface-2 text-muted' },
+];
+
+export const CAPTURE_STATUSES: { id: 'unprocessed' | 'under_review' | 'organized' | 'archived'; label: string }[] = [
+  { id: 'unprocessed', label: 'Unprocessed' },
+  { id: 'under_review', label: 'Under review' },
+  { id: 'organized', label: 'Organized' },
+  { id: 'archived', label: 'Archived' },
+];
+
+export const CAPTURE_SOURCES: { id: import('./types').CaptureSource; label: string; icon: string; hint?: string }[] = [
+  { id: 'note', label: 'Personal note', icon: '📝' },
+  { id: 'ai_chatgpt', label: 'ChatGPT conversation', icon: '💬', hint: 'Paste the conversation, or import an exported .txt / .md / .html / .json file.' },
+  { id: 'ai_claude', label: 'Claude conversation', icon: '💬', hint: 'Paste the conversation, or import an exported file.' },
+  { id: 'article', label: 'Scientific article / DOI', icon: '📰', hint: 'Paste a DOI or article link. Details are looked up when you organise it.' },
+  { id: 'website', label: 'Website content', icon: '🌐' },
+  { id: 'file', label: 'Document (PDF, Word, Excel, PowerPoint, CSV…)', icon: '📎' },
+  { id: 'image', label: 'Image / screenshot', icon: '🖼️' },
+  { id: 'meeting', label: 'Meeting transcript', icon: '🗓️', hint: 'Only paste transcripts you are authorised to keep.' },
+  { id: 'work_update', label: 'Daily work update', icon: '🧰' },
+  { id: 'video', label: 'Video link', icon: '🎬' },
+  { id: 'html', label: 'HTML content', icon: '🧩', hint: 'Stored as text and only ever previewed in a sandbox.' },
+  { id: 'other', label: 'Other', icon: '📦' },
+];
+
+export const ITEM_ICON: Record<string, string> = {
+  page: '📄', article: '📰', file: '📎', capture: '📥', work_entry: '🧰', meeting: '🗓️', ai_conversation: '💬', map: '🕸️',
+};
+

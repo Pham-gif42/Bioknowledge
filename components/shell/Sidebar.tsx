@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCollections, useTabs } from '@/lib/hooks';
-import { openCollectionEditor, openQuickNote, setNavOpen, useNavOpen } from '@/lib/store';
+import { openCapture, openCollectionEditor, setNavOpen, useNavOpen } from '@/lib/store';
 import { MODULES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import { PhaseBadge } from '../ui';
@@ -96,7 +96,7 @@ function SidebarBody({ collapsed }: { collapsed: boolean }) {
       <div className="p-3 pb-0">
         <button
           type="button"
-          onClick={() => openQuickNote()}
+          onClick={() => openCapture()}
           className={cn(
             'flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent text-sm font-medium text-on-accent hover:opacity-90',
           )}
@@ -139,7 +139,7 @@ function SidebarBody({ collapsed }: { collapsed: boolean }) {
         {item('/backup', <Database className="h-4 w-4" />, 'Data & Backup')}
       </nav>
       <div className={cn('border-t border-line px-4 py-2.5 text-[11px] text-muted', mini && 'lg:hidden')}>
-        <Sparkles className="mr-1 inline h-3 w-3" /> Phase 1 · foundation
+        <Sparkles className="mr-1 inline h-3 w-3" /> Phase 2 · capture & documents
       </div>
     </div>
   );

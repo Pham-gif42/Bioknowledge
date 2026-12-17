@@ -98,3 +98,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- PDF reader ---------- */
+.bk-pdf-hit { background: rgba(250, 204, 21, 0.55); color: transparent; border-radius: 2px; }
+.react-pdf__Page__canvas { display: block; }

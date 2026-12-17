@@ -8,6 +8,7 @@ import { sb } from './supabase/client';
 import type {
   Collection,
   CollectionTab,
+  ItemSummary,
   ContentBlock,
   DashboardPrefs,
   Folder,
@@ -84,16 +85,27 @@ export async function purgeCollection(id: string) {
   must(await sb().rpc('purge_collection', { p_id: id }));
 }
 
-/** Page counts and last activity per collection. */
-export async function collectionStats(): Promise<Record<string, { pages: number; updated: string | null }>> {
-  const rows = must<{ collection_id: string; updated_at: string }[]>(
-    await sb().from('v_placements').select('collection_id, updated_at').is('deleted_at', null).is('archived_at', null),
-  );
-  const out: Record<string, { pages: number; updated: string | null }> = {};
+export interface CollectionStat {
+  pages: number;
+  articles: number;
+  files: number;
+  updated: string | null;
+}
+
+/** Item counts and last activity per collection. */
+export async function collectionStats(): Promise<Record<string, CollectionStat>> {
+  const rows = must<
+    { collection_id: string; knowledge_items: { item_type: string; updated_at: string; deleted_at: string | null; archived_at: string | null } | null }[]
+  >(await sb().from('collection_memberships').select('collection_id, knowledge_items(item_type, updated_at, deleted_at, archived_at)'));
+  const out: Record<string, CollectionStat> = {};
   for (const r of rows) {
-    const s = (out[r.collection_id] ??= { pages: 0, updated: null });
-    s.pages += 1;
-    if (!s.updated || r.updated_at > s.updated) s.updated = r.updated_at;
+    const k = r.knowledge_items;
+    if (!k || k.deleted_at || k.archived_at) continue;
+    const s = (out[r.collection_id] ??= { pages: 0, articles: 0, files: 0, updated: null });
+    if (k.item_type === 'page') s.pages += 1;
+    else if (k.item_type === 'article') s.articles += 1;
+    else if (k.item_type === 'file') s.files += 1;
+    if (!s.updated || k.updated_at > s.updated) s.updated = k.updated_at;
   }
   return out;
 }
@@ -236,7 +248,14 @@ export async function createPage(v: {
 /** Fields stored on the shared knowledge item. */
 export async function updateItem(
   id: string,
-  patch: Partial<{ title: string; is_favorite: boolean; sensitivity: Sensitivity; archived_at: string | null; last_opened_at: string }>,
+  patch: Partial<{
+    title: string;
+    is_favorite: boolean;
+    sensitivity: Sensitivity;
+    archived_at: string | null;
+    deleted_at: string | null;
+    last_opened_at: string;
+  }>,
 ) {
   must(await sb().from('knowledge_items').update(patch).eq('id', id));
 }
@@ -367,20 +386,40 @@ export async function removeTagFromItem(itemId: string, tagId: string) {
 // ---------------------------------------------------------------------
 // Trash and archive
 // ---------------------------------------------------------------------
+const ITEM_FIELDS = 'id, item_type, title, deleted_at, archived_at, updated_at';
+
 export async function listTrash() {
-  const [collections, pages] = await Promise.all([
+  const [collections, pages, items] = await Promise.all([
     sb().from('collections').select('*').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }),
     sb().from('v_pages').select('*').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }),
+    sb().from('knowledge_items').select(ITEM_FIELDS).neq('item_type', 'page').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }),
   ]);
-  return { collections: must<Collection[]>(collections), pages: must<PageRow[]>(pages) };
+  return { collections: must<Collection[]>(collections), pages: must<PageRow[]>(pages), items: must<ItemSummary[]>(items) };
 }
 
 export async function listArchive() {
-  const [collections, pages] = await Promise.all([
+  const [collections, pages, items] = await Promise.all([
     sb().from('collections').select('*').is('deleted_at', null).not('archived_at', 'is', null).order('archived_at', { ascending: false }),
     sb().from('v_pages').select('*').is('deleted_at', null).not('archived_at', 'is', null).order('archived_at', { ascending: false }),
+    sb().from('knowledge_items').select(ITEM_FIELDS).neq('item_type', 'page').is('deleted_at', null).not('archived_at', 'is', null),
   ]);
-  return { collections: must<Collection[]>(collections), pages: must<PageRow[]>(pages) };
+  return { collections: must<Collection[]>(collections), pages: must<PageRow[]>(pages), items: must<ItemSummary[]>(items) };
+}
+
+/** Trash / restore / permanently delete any non-page item (articles, files, captures). */
+export const trashItem = (id: string) => updateItem(id, { deleted_at: now() });
+export const restoreItem = (id: string) => updateItem(id, { deleted_at: null });
+export const archiveItem = (id: string, archived: boolean) => updateItem(id, { archived_at: archived ? now() : null });
+
+export async function purgeItem(item: Pick<ItemSummary, 'id' | 'item_type'>) {
+  if (item.item_type === 'file') {
+    const row = must<{ storage_path: string } | null>(await sb().from('files').select('storage_path').eq('id', item.id).maybeSingle());
+    if (row?.storage_path) {
+      const r = await sb().storage.from('files').remove([row.storage_path]);
+      if (r.error) throw new Error(`Could not delete the stored file: ${r.error.message}`);
+    }
+  }
+  must(await sb().from('knowledge_items').delete().eq('id', item.id));
 }
 
 // ---------------------------------------------------------------------
@@ -422,6 +461,10 @@ const EXPORT_TABLES = [
   'item_tags',
   'relationships',
   'user_settings',
+  'articles',
+  'files',
+  'annotations',
+  'captured_items',
 ] as const;
 
 export async function exportEverything() {

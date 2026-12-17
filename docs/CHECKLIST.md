@@ -53,14 +53,47 @@ Run on the deployed site. Each line is one check.
 
 Run against PostgreSQL 16 with stubbed Supabase auth: migration applies cleanly twice; bootstrap is idempotent and creates 4 collections × 6 tabs; page creation lands in the default pages tab; keyword search finds content; a page can be in two collections; trash/restore cascades to sub-pages; duplicate copies 6 tabs; deleting a tab moves its pages; moving into a collection that already holds the page merges; opening or favouriting does not change “last modified”; a second user sees 0 rows and 0 search results from the first; purging a collection keeps pages saved elsewhere.
 
-## Phase 2 — Capture and document management ☐
-- [ ] Migration 0002: articles, files, annotations, captured_items; private storage bucket + policies
-- [ ] Capture Inbox (statuses, batch move, filters)
-- [ ] URL and DOI capture (Crossref / OpenAlex), manual entry fallback
-- [ ] File uploads with validation and previews; cover image upload
-- [ ] Articles & Files library + Articles / Files collection tabs go live
-- [ ] PDF reader (PDF.js): thumbnails, outline, search, highlights, page-linked notes, OCR notice
-- [ ] Verify: one file linked to several collections without duplication
+## Phase 2 — Capture and document management ✅ (built December 2026)
+
+Requires running `supabase/migrations/0002_phase2_capture_documents.sql` once in the Supabase SQL Editor.
+
+- [x] Migration 0002: `files`, `articles`, `annotations`, `captured_items`, private storage bucket `files` with per-user folder policies
+- [x] Also fixes a Phase 1 database bug: changing a page’s description, icon or cover failed
+- [x] Capture dialog (top bar + sidebar): 12 source types incl. ChatGPT/Claude conversations (paste or import file), DOI/article, web content, files, images, meeting transcripts, work updates, video links, HTML; title, URL, text, drag-and-drop file, personal notes, tags, destination; Save to Inbox / Save to collection; “Process with AI” labelled Phase 5
+- [x] Capture Inbox: Unprocessed / Under review / Organized / Archived, filter by text and source, batch select → organise, review, archive; detail view keeps the original untouched
+- [x] Organising: text → knowledge page (with source link and personal notes), article/DOI → article (metadata looked up), file → linked to the collection; tags carried over; result linked back from the capture
+- [x] Article capture by DOI (Crossref, OpenAlex fallback), by link (server reads only the public page head; private-network addresses blocked), by PDF (DOI found in the text), or manual; review-and-edit step before saving; duplicate DOIs open the existing article
+- [x] Article workspace: metadata, DOI / source links, reading status, abstract, PDF attach / read, personal notes, key findings, limitations, open questions (autosave), highlights from the PDF, collections, tags; AI summary / related / work links labelled with their phase
+- [x] Articles & Files library: filters by text (title/author/journal/DOI), reading status, collection, tag, year; sort; files filtered by type and collection
+- [x] File uploads (PDF, Word, Excel, PowerPoint, CSV/TSV, text, Markdown, JSON, HTML, images; 50 MB), validation, private storage, rename, replace (keeps links), download, re-index, archive, trash, permanent delete removes the stored original
+- [x] Previews: images, text/Markdown/JSON, CSV table, HTML in a fully sandboxed frame; Office files download (preview later)
+- [x] PDF reader: thumbnails, outline, in-document search with highlighted matches, page navigation (buttons, number, ← →), zoom, full screen, text selection, 4 highlight colours, notes, highlight list, document notes, details panel; scanned PDFs flagged as needing OCR
+- [x] From a PDF selection: highlight, note, create a new knowledge page, or append to an existing page — both keep the quote, file name, page number and a link back to that page
+- [x] PDF text extracted with page markers and included in global search
+- [x] Collection tabs **Articles** and **Files** are live: link existing, add/upload new, remove link (item stays in the library)
+- [x] Dashboard: Upload a PDF, Capture an article, Capture AI conversation quick actions; widgets for recent captures, recent uploads, articles to read; collection cards count articles & files
+- [x] Search, Archive & Trash and backup export cover the new item types
+
+Known limits (scheduled later): OCR for scanned PDFs; Office file previews and text extraction; cover image upload; AI processing (Phase 5).
+
+### Phase 2 test script
+
+1. Run migration 0002 in Supabase → “Success”.
+2. Top bar **Capture** → “ChatGPT conversation” → paste some text → **Save to Inbox**. It appears under Unprocessed.
+3. Open it → **Organise** → choose Gene Therapy → a page opens containing the original text. The capture now shows under Organized with a link to the page.
+4. **Articles & Files → Add article → DOI** `10.1038/s41586-020-2649-2` → Look up → details fill in → link to Gene Therapy → Save.
+5. Add the same DOI again → it says it’s already in your library and opens the existing one.
+6. On the article: change reading status, type notes and key findings, reload → kept.
+7. **Upload PDF** on the article (any paper PDF) → **Read PDF**.
+8. In the reader: open thumbnails and outline, search a word, zoom, full screen.
+9. Select a sentence → yellow highlight → it appears in Highlights. Select another → **Note**.
+10. Select text → **New page** → a page opens with the quote and “— file, p. N” linking back.
+11. Select text → **Add to page** → pick an existing page → the quote is appended there.
+12. Global search for a word that is only inside the PDF → result “Files & PDF text” opens it.
+13. Gene Therapy → **Articles** tab shows the article; **Files** tab → Upload a CSV → it previews as a table.
+14. Library → Files → filter by type; rename a file; replace it; download it.
+15. Move a file to the trash → Archive & Trash → Restore; then delete permanently → it no longer downloads.
+16. Upload a scanned (image-only) PDF → reader shows the “needs OCR” notice.
 
 ## Phase 3 — Professional work ☐
 ## Phase 4 — Knowledge Map ☐

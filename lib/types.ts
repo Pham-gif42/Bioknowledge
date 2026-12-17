@@ -114,11 +114,113 @@ export interface UserSettings {
 }
 
 export interface SearchHit {
-  kind: 'collection' | 'page' | 'content';
+  kind: 'collection' | 'page' | 'content' | 'article' | 'file' | 'capture';
   id: string;
   title: string;
   snippet: string | null;
   icon: string | null;
   collection_id: string | null;
+  updated_at: string;
+}
+
+// ---------------------------------------------------------------------
+// Phase 2 — capture & documents
+// ---------------------------------------------------------------------
+export type ItemType = 'page' | 'article' | 'file' | 'capture' | 'work_entry' | 'meeting' | 'ai_conversation' | 'map';
+export type ReadingStatus = 'to_read' | 'reading' | 'reviewed' | 'important' | 'archived';
+export type CaptureStatus = 'unprocessed' | 'under_review' | 'organized' | 'archived';
+export type CaptureSource =
+  | 'note' | 'ai_chatgpt' | 'ai_claude' | 'website' | 'article' | 'file' | 'image'
+  | 'meeting' | 'work_update' | 'video' | 'html' | 'other';
+export type TextStatus = 'pending' | 'done' | 'needs_ocr' | 'failed' | 'not_applicable';
+
+interface ItemBase {
+  id: string;
+  title: string;
+  sensitivity: Sensitivity;
+  archived_at: string | null;
+  deleted_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Article extends ItemBase {
+  is_favorite: boolean;
+  authors: string[];
+  journal: string;
+  publisher: string;
+  published_date: string;
+  doi: string;
+  url: string;
+  abstract: string;
+  source_type: 'doi' | 'url' | 'pdf' | 'manual' | 'capture';
+  reading_status: ReadingStatus;
+  pdf_file_id: string | null;
+  personal_notes: string;
+  key_findings: string;
+  limitations: string;
+  open_questions: string;
+}
+
+export interface FileRow extends ItemBase {
+  is_favorite: boolean;
+  storage_path: string;
+  file_name: string;
+  extension: string;
+  mime_type: string;
+  size_bytes: number;
+  page_count: number | null;
+  text_status: TextStatus;
+  text_length: number;
+  notes: string;
+}
+
+export interface Capture extends ItemBase {
+  source_type: CaptureSource;
+  source_url: string;
+  original_text: string;
+  personal_notes: string;
+  status: CaptureStatus;
+  file_id: string | null;
+  destination_collection_id: string | null;
+  result_item_id: string | null;
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Annotation {
+  id: string;
+  file_id: string;
+  page_number: number;
+  quote: string;
+  note: string;
+  color: string;
+  rects: Rect[];
+  created_at: string;
+}
+
+export interface ArticleMeta {
+  title: string;
+  authors: string[];
+  journal: string;
+  publisher: string;
+  published_date: string;
+  doi: string;
+  url: string;
+  abstract: string;
+}
+
+/** Any knowledge item, for trash lists and pickers. */
+export interface ItemSummary {
+  id: string;
+  item_type: ItemType;
+  title: string;
+  deleted_at: string | null;
+  archived_at: string | null;
   updated_at: string;
 }

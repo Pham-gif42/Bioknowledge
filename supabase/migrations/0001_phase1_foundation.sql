@@ -161,7 +161,12 @@ create or replace function public.bk_touch_parent_item() returns trigger
 language plpgsql as $$
 declare v_id uuid;
 begin
-  v_id := case tg_table_name when 'pages' then new.id else new.page_id end;
+  -- (Separate branches: PL/pgSQL checks every field named in one expression.)
+  if tg_table_name = 'content_blocks' then
+    v_id := new.page_id;
+  else
+    v_id := new.id;
+  end if;
   update public.knowledge_items set updated_at = now() where id = v_id;
   return new;
 end $$;

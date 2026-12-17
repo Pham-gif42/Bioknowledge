@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Check, CloudOff, Loader2, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Plus, Search, TriangleAlert } from 'lucide-react';
-import { openQuickNote, setNavOpen, useSaveState } from '@/lib/store';
+import { openCapture, setNavOpen, useSaveState } from '@/lib/store';
 import { cn } from '@/lib/utils';
 
 export function Topbar({ onToggleCollapsed, collapsed }: { onToggleCollapsed: () => void; collapsed: boolean }) {
@@ -52,7 +52,7 @@ export function Topbar({ onToggleCollapsed, collapsed }: { onToggleCollapsed: ()
         <SavePill />
         <button
           type="button"
-          onClick={() => openQuickNote()}
+          onClick={() => openCapture()}
           className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-medium text-on-accent hover:opacity-90"
         >
           <Plus className="h-4 w-4" />

@@ -3,6 +3,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import * as api from './api';
+import * as docs from './docs';
+import type { ItemType } from './types';
 import { toast } from './store';
 import { errorMessage } from './utils';
 
@@ -70,3 +72,24 @@ export function useAction() {
     [refresh],
   );
 }
+
+// ---------------------------------------------------------------------
+// Phase 2
+// ---------------------------------------------------------------------
+export const useArticles = () => useQuery({ queryKey: ['articles'], queryFn: docs.listArticles });
+export const useArticle = (id: string) => useQuery({ queryKey: ['article', id], queryFn: () => docs.getArticle(id) });
+export const useFiles = () => useQuery({ queryKey: ['files'], queryFn: docs.listFiles });
+export const useFile = (id: string | null | undefined) =>
+  useQuery({ queryKey: ['file', id], queryFn: () => docs.getFile(id!), enabled: Boolean(id) });
+export const useCaptures = () => useQuery({ queryKey: ['captures'], queryFn: docs.listCaptures });
+export const useAnnotations = (fileId: string) =>
+  useQuery({ queryKey: ['annotations', fileId], queryFn: () => docs.listAnnotations(fileId) });
+export const useMembershipMap = (ids: string[]) =>
+  useQuery({ queryKey: ['membership-map', ids], queryFn: () => docs.membershipsFor(ids), enabled: ids.length > 0 });
+export const useTagMap = (ids: string[]) =>
+  useQuery({ queryKey: ['tag-map', ids], queryFn: () => docs.tagsFor(ids), enabled: ids.length > 0 });
+export const useCollectionItems = (collectionId: string, type: ItemType) =>
+  useQuery({ queryKey: ['collection-items', collectionId, type], queryFn: () => docs.listCollectionItemIds(collectionId, type) });
+export const useRecentCaptures = () => useQuery({ queryKey: ['captures', 'recent'], queryFn: docs.recentCaptures });
+export const useRecentFiles = () => useQuery({ queryKey: ['files', 'recent'], queryFn: docs.recentFiles });
+export const useToRead = () => useQuery({ queryKey: ['articles', 'to-read'], queryFn: docs.toRead });

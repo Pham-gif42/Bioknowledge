@@ -90,7 +90,7 @@ export function PageInfoPanel({ page, memberships, onClose }: { page: PageRow; m
       </Section>
 
       <Later icon={<Network className="h-4 w-4" />} title="Related information & backlinks" phase={4} />
-      <Later icon={<Quote className="h-4 w-4" />} title="Source references" phase={2} />
+      <Later icon={<Quote className="h-4 w-4" />} title="Source references (backlinks)" phase={4} />
       <Later icon={<Link2 className="h-4 w-4" />} title="Linked articles & work entries" phase={3} />
       <Later icon={<Bot className="h-4 w-4" />} title="AI assistant" phase={5} />
     </aside>

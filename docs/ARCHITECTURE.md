@@ -33,7 +33,7 @@ Next.js server
 
 ## 3. Database schema
 
-Implemented in `supabase/migrations/0001_phase1_foundation.sql`. Every table has `user_id` (defaults to the signed-in user) and an `own_rows` row-level-security policy.
+Implemented in `supabase/migrations/0001_phase1_foundation.sql` and `0002_phase2_capture_documents.sql`. Every table has `user_id` (defaults to the signed-in user) and an `own_rows` row-level-security policy.
 
 ### Phase 1 tables (built)
 
@@ -66,7 +66,7 @@ Safety rules built into the schema:
 
 | Phase | Tables |
 |---|---|
-| 2 | `articles` (1:1 knowledge_items: authors, journal, DOI, abstract, URL, reading status), `files` (1:1: storage path, mime, size, checksum), `annotations` (file, page number, quads, colour, note), `captured_items` (original content kept separately from AI output, status), Supabase Storage bucket `files` (private) |
+| 2 ✅ | `articles` (1:1 knowledge_items: authors, journal, DOI, abstract, URL, reading status, notes fields, PDF link), `files` (1:1: storage path, mime, size, page count, extracted text with `[Page N]` markers, text status), `annotations` (file, page number, normalised rectangles, colour, quote, note), `captured_items` (original content kept separately; status; result item), private Storage bucket `files` with per-user folders |
 | 3 | `work_entries` (1:1: date, type, objective, progress, findings, decisions, status, custom fields jsonb), `activity_types`, `meeting_records` (1:1: participants, transcript, decisions), `action_items` |
 | 4 | `relationship_types`, `knowledge_maps` (1:1), `map_nodes` (map, item, x, y, colour, size), `map_settings` (layout, filters jsonb) |
 | 5 | `ai_conversations` (1:1), `ai_messages` (role, content, citations jsonb, context jsonb), `document_chunks` (item, page number, text), `embeddings` (pgvector) |
@@ -115,7 +115,8 @@ lib/store.ts                   Tiny global stores: save status, toasts, dialogs,
 | Vercel | 1 | Hobby tier |
 | Supabase Storage | 2 | Private bucket, signed URLs |
 | Crossref / OpenAlex APIs | 2 | Article metadata by DOI; no key needed (add a contact email) |
-| PDF.js | 2 | In-app PDF reader |
+| PDF.js via react-pdf | 2 ✅ | In-app PDF reader; worker loaded from unpkg at the matching version |
+| Crossref / OpenAlex | 2 ✅ | Called from the browser; `/api/metadata` reads public page heads server-side with private-address blocking |
 | React Flow + ELK/Dagre | 4 | Knowledge maps |
 | OpenAI API + pgvector | 5 | Key in Vercel server env only; embeddings for semantic search |
 | Web search API (e.g. Tavily/Brave/Bing) | 5 | Only for the explicit Web Research mode |
@@ -126,7 +127,7 @@ lib/store.ts                   Tiny global stores: save status, toasts, dialogs,
 | Phase | Scope | “Done” means |
 |---|---|---|
 | **1 — Foundation** ✅ | Layout, auth, schema, dashboard, dynamic collections, custom tabs, folders, pages with tabs, rich-text editor, autosave, search (keyword), archive & trash, settings, JSON export | Create, edit, move, delete and restore information; data survives reloads and devices |
-| 2 — Capture & documents | Capture Inbox, URL/DOI capture, file uploads, Articles & Files library, PDF reader with highlights, annotations, collection links | The same file appears in several collections without duplication |
+| **2 — Capture & documents** ✅ | Capture Inbox, URL/DOI capture, file uploads, Articles & Files library, PDF reader with highlights, annotations, collection links | The same file appears in several collections without duplication |
 | 3 — Work | Work Journal views, entry templates, meeting template, follow-up actions, calendar/timeline | Work entries reference existing knowledge and files |
 | 4 — Knowledge Map | Relationships, backlinks panel, React Flow maps, source picker, layouts, filters, saved maps | Removing a node never deletes the original |
 | 5 — AI | Server AI routes, context picker, extraction + chunking, embeddings, cited answers, AI-assisted capture, suggested links, save answers | Assistant uses only the selected, authorised context |

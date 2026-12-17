@@ -9,7 +9,24 @@ import { useSearch } from '@/lib/hooks';
 import { timeAgo } from '@/lib/utils';
 import type { SearchHit } from '@/lib/types';
 
-const LABELS: Record<SearchHit['kind'], string> = { collection: 'Collections', page: 'Page titles', content: 'Inside pages' };
+const LABELS: Record<SearchHit['kind'], string> = {
+  collection: 'Collections',
+  page: 'Page titles',
+  content: 'Inside pages',
+  article: 'Articles',
+  file: 'Files & PDF text',
+  capture: 'Capture Inbox',
+};
+
+const KINDS = ['collection', 'page', 'content', 'article', 'file', 'capture'] as const;
+
+function hrefFor(h: SearchHit) {
+  if (h.kind === 'collection') return `/collections/${h.id}`;
+  if (h.kind === 'article') return `/articles/${h.id}`;
+  if (h.kind === 'file') return `/files/${h.id}`;
+  if (h.kind === 'capture') return `/inbox?item=${h.id}`;
+  return `/pages/${h.id}`;
+}
 
 export function SearchView({ initial }: { initial: string }) {
   const router = useRouter();
@@ -18,7 +35,7 @@ export function SearchView({ initial }: { initial: string }) {
   const [filter, setFilter] = useState<SearchHit['kind'] | 'all'>('all');
 
   const shown = filter === 'all' ? data : data.filter((h) => h.kind === filter);
-  const groups = (['collection', 'page', 'content'] as const)
+  const groups = KINDS
     .map((k) => ({ kind: k, hits: shown.filter((h) => h.kind === k) }))
     .filter((g) => g.hits.length);
 
@@ -36,7 +53,7 @@ export function SearchView({ initial }: { initial: string }) {
       </form>
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5 text-sm">
-        {(['all', 'collection', 'page', 'content'] as const).map((k) => (
+        {(['all', ...KINDS] as const).map((k) => (
           <button
             key={k}
             type="button"
@@ -47,7 +64,7 @@ export function SearchView({ initial }: { initial: string }) {
           </button>
         ))}
         <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted">
-          Semantic search, PDFs, articles & AI chats <PhaseBadge phase={6} />
+          Semantic search <PhaseBadge phase={5} />
         </span>
       </div>
 
@@ -68,7 +85,7 @@ export function SearchView({ initial }: { initial: string }) {
                 {g.hits.map((h, i) => (
                   <li key={`${h.kind}-${h.id}-${i}`}>
                     <Link
-                      href={h.kind === 'collection' ? `/collections/${h.id}` : `/pages/${h.id}`}
+                      href={hrefFor(h)}
                       className="block px-4 py-3 hover:bg-surface-2"
                     >
                       <div className="flex items-center gap-2">

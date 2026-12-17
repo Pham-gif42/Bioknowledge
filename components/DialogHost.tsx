@@ -7,6 +7,10 @@ import { Button, Field, Input, Modal, Textarea } from './ui';
 import { closeDialog, useDialog, useToasts, type DialogReq } from '@/lib/store';
 import { useAction, useCollections, useFolders, useTabs } from '@/lib/hooks';
 import * as api from '@/lib/api';
+import { placeInKindTab } from '@/lib/docs';
+import { CaptureDialog } from './capture/CaptureDialog';
+import { AddArticleDialog } from './library/AddArticleDialog';
+import { ItemPicker } from './ItemPicker';
 import { COLOR_SWATCHES, ICON_SUGGESTIONS } from '@/lib/constants';
 import { cn, safeUrl, textToDoc } from '@/lib/utils';
 import type { Collection } from '@/lib/types';
@@ -26,6 +30,12 @@ export function DialogHost() {
       return <QuickNote req={d} />;
     case 'move':
       return <MoveDialog req={d} />;
+    case 'capture':
+      return <CaptureDialog source={d.source} collectionId={d.collectionId} />;
+    case 'article':
+      return <AddArticleDialog collectionId={d.collectionId} start={d.start} />;
+    case 'picker':
+      return <ItemPicker title={d.title} types={d.types} exclude={d.exclude} resolve={d.resolve} />;
   }
 }
 
@@ -325,10 +335,15 @@ function MoveDialog({ req }: { req: Extract<DialogReq, { kind: 'move' }> }) {
   };
 
   const moving = Boolean(req.placementId);
+  const isPage = !req.itemType || req.itemType === 'page';
 
   async function go() {
     if (!collectionId) return;
     const ok = await act(async () => {
+      if (!isPage) {
+        await placeInKindTab(req.pageId, collectionId, req.itemType === 'article' ? 'articles' : 'files');
+        return;
+      }
       if (req.placementId) await api.movePlacement(req.placementId, collectionId, tabId || null, folderId || null);
       else {
         await api.placeItem(req.pageId, collectionId, tabId || null, folderId || null);
@@ -341,14 +356,14 @@ function MoveDialog({ req }: { req: Extract<DialogReq, { kind: 'move' }> }) {
 
   return (
     <Modal
-      title={moving ? `Move “${req.title}”` : `Add “${req.title}” to a collection`}
+      title={moving ? `Move “${req.title}”` : `Link “${req.title}” to a collection`}
       onClose={closeDialog}
       footer={
         <>
           <Button variant="ghost" onClick={closeDialog}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={go} disabled={!collectionId || !tabId}>
+          <Button variant="primary" onClick={go} disabled={!collectionId || (isPage && !tabId)}>
             {moving ? 'Move here' : 'Add here'}
           </Button>
         </>
@@ -372,6 +387,8 @@ function MoveDialog({ req }: { req: Extract<DialogReq, { kind: 'move' }> }) {
             ))}
           </select>
         </Field>
+        {isPage && (
+        <>
         <Field label="Tab">
           <select
             value={tabId}
@@ -403,6 +420,8 @@ function MoveDialog({ req }: { req: Extract<DialogReq, { kind: 'move' }> }) {
             ))}
           </select>
         </Field>
+        </>
+        )}
         {!moving && (
           <p className="text-xs text-muted">
             The page is saved once. Adding it here makes the same page appear in both places — edits show everywhere.

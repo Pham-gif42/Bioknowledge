@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -28,9 +29,16 @@ import {
   useRecentPages,
   useSettings,
   useUpdatedPages,
+  useRecentCaptures,
+  useRecentFiles,
+  useToRead,
+  useRefresh,
 } from '@/lib/hooks';
+import { ReadingBadge, authorLine } from '../shared';
+import { fileIcon, uploadMany } from '../library/LibraryView';
+import { CAPTURE_SOURCES } from '@/lib/constants';
 import * as api from '@/lib/api';
-import { openCollectionEditor, openQuickNote } from '@/lib/store';
+import { openAddArticle, openCapture, openCollectionEditor, openQuickNote, toast } from '@/lib/store';
 import { WIDGETS } from '@/lib/constants';
 import { cn, safeUrl, timeAgo } from '@/lib/utils';
 import type { DashboardPrefs, PageRow } from '@/lib/types';
@@ -83,11 +91,14 @@ export function Dashboard() {
 }
 
 function QuickActions() {
+  const router = useRouter();
+  const refresh = useRefresh();
+  const pdfInput = useRef<HTMLInputElement>(null);
   const actions: { label: string; icon: ReactNode; onClick?: () => void; phase?: number }[] = [
     { label: 'New note', icon: <FilePlus2 className="h-5 w-5" />, onClick: () => openQuickNote() },
-    { label: 'Upload a PDF', icon: <Upload className="h-5 w-5" />, phase: 2 },
-    { label: 'Capture an article', icon: <FileText className="h-5 w-5" />, phase: 2 },
-    { label: 'Capture AI conversation', icon: <MessageSquareText className="h-5 w-5" />, phase: 2 },
+    { label: 'Upload a PDF', icon: <Upload className="h-5 w-5" />, onClick: () => pdfInput.current?.click() },
+    { label: 'Capture an article', icon: <FileText className="h-5 w-5" />, onClick: () => openAddArticle() },
+    { label: 'Capture AI conversation', icon: <MessageSquareText className="h-5 w-5" />, onClick: () => openCapture({ source: 'ai_chatgpt' }) },
     { label: 'Record a meeting', icon: <Users className="h-5 w-5" />, phase: 3 },
     { label: 'Add work activity', icon: <NotebookPen className="h-5 w-5" />, phase: 3 },
     { label: 'Create knowledge map', icon: <Share2 className="h-5 w-5" />, phase: 4 },
@@ -112,6 +123,21 @@ function QuickActions() {
           {a.phase && <PhaseBadge phase={a.phase} />}
         </button>
       ))}
+      <input
+        ref={pdfInput}
+        type="file"
+        accept=".pdf"
+        className="hidden"
+        onChange={async (e) => {
+          const list = Array.from(e.target.files ?? []);
+          e.target.value = '';
+          if (!list.length) return;
+          toast('Uploading…');
+          const ids = await uploadMany(list);
+          await refresh();
+          if (ids[0]) router.push(`/files/${ids[0]}`);
+        }}
+      />
     </section>
   );
 }
@@ -172,7 +198,7 @@ function CollectionsSection({ view }: { view: 'cards' | 'list' }) {
                   <h3 className="truncate font-medium text-ink">{c.name}</h3>
                   <p className="mt-0.5 line-clamp-2 min-h-[2.5rem] text-sm text-muted">{c.description || 'No description yet.'}</p>
                   <p className="mt-2 text-xs text-muted">
-                    {s?.pages ?? 0} {s?.pages === 1 ? 'page' : 'pages'}
+                    {s?.pages ?? 0} {s?.pages === 1 ? 'page' : 'pages'} · {(s?.articles ?? 0) + (s?.files ?? 0)} articles & files
                     {s?.updated ? ` · updated ${timeAgo(s.updated)}` : ''}
                   </p>
                 </div>
@@ -193,7 +219,7 @@ function CollectionsSection({ view }: { view: 'cards' | 'list' }) {
                   {c.description && <span className="block truncate text-sm text-muted">{c.description}</span>}
                 </span>
                 <span className="shrink-0 text-xs text-muted">
-                  {s?.pages ?? 0} pages{s?.updated ? ` · ${timeAgo(s.updated)}` : ''}
+                  {s?.pages ?? 0} pages · {(s?.articles ?? 0) + (s?.files ?? 0)} articles & files{s?.updated ? ` · ${timeAgo(s.updated)}` : ''}
                 </span>
               </Link>
             );
@@ -217,7 +243,75 @@ function Widget({ id }: { id: string }) {
   if (id === 'recent_pages') return <PagesWidget title={def.label} hook={useRecentPages} empty="Pages you open will appear here." />;
   if (id === 'recently_updated') return <PagesWidget title={def.label} hook={useUpdatedPages} empty="Nothing written yet." />;
   if (id === 'favorites') return <PagesWidget title={def.label} hook={useFavoritePages} empty="Star a page to pin it here." />;
+  if (id === 'recent_captures') return <CapturesWidget title={def.label} />;
+  if (id === 'recent_uploads') return <UploadsWidget title={def.label} />;
+  if (id === 'to_read') return <ToReadWidget title={def.label} />;
   return null;
+}
+
+function CapturesWidget({ title }: { title: string }) {
+  const { data = [], isPending } = useRecentCaptures();
+  return (
+    <WidgetCard title={title}>
+      {isPending ? (
+        <Loading />
+      ) : !data.length ? (
+        <p className="px-2 py-3 text-sm text-muted">Nothing captured yet.</p>
+      ) : (
+        data.map((c) => (
+          <Link key={c.id} href={`/inbox?item=${c.id}`} className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm hover:bg-surface-2">
+            <span>{CAPTURE_SOURCES.find((x) => x.id === c.source_type)?.icon}</span>
+            <span className="min-w-0 flex-1 truncate text-ink">{c.title}</span>
+            <span className="shrink-0 text-xs text-muted">{c.status === 'organized' ? 'organised' : timeAgo(c.created_at)}</span>
+          </Link>
+        ))
+      )}
+    </WidgetCard>
+  );
+}
+
+function UploadsWidget({ title }: { title: string }) {
+  const { data = [], isPending } = useRecentFiles();
+  return (
+    <WidgetCard title={title}>
+      {isPending ? (
+        <Loading />
+      ) : !data.length ? (
+        <p className="px-2 py-3 text-sm text-muted">No documents uploaded yet.</p>
+      ) : (
+        data.map((f) => (
+          <Link key={f.id} href={`/files/${f.id}`} className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm hover:bg-surface-2">
+            <span>{fileIcon(f.extension)}</span>
+            <span className="min-w-0 flex-1 truncate text-ink">{f.title}</span>
+            <span className="shrink-0 text-xs text-muted">{timeAgo(f.created_at)}</span>
+          </Link>
+        ))
+      )}
+    </WidgetCard>
+  );
+}
+
+function ToReadWidget({ title }: { title: string }) {
+  const { data = [], isPending } = useToRead();
+  return (
+    <WidgetCard title={title}>
+      {isPending ? (
+        <Loading />
+      ) : !data.length ? (
+        <p className="px-2 py-3 text-sm text-muted">Your reading list is empty.</p>
+      ) : (
+        data.map((a) => (
+          <Link key={a.id} href={`/articles/${a.id}`} className="block rounded-lg px-2 py-2 hover:bg-surface-2">
+            <span className="flex items-start gap-2">
+              <span className="min-w-0 flex-1 truncate text-sm text-ink">{a.title}</span>
+              <ReadingBadge status={a.reading_status} />
+            </span>
+            <span className="block truncate text-xs text-muted">{authorLine(a.authors, 2)}</span>
+          </Link>
+        ))
+      )}
+    </WidgetCard>
+  );
 }
 
 function PagesWidget({

@@ -8,6 +8,9 @@ import { useAction, useArchive, useTrash } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import { confirmAction } from '@/lib/store';
 import { timeAgo } from '@/lib/utils';
+import { ITEM_ICON } from '@/lib/constants';
+
+const itemHref = (t: string, id: string) => (t === 'article' ? `/articles/${id}` : t === 'file' ? `/files/${id}` : t === 'capture' ? `/inbox?item=${id}` : `/go/${id}`);
 
 export function TrashView() {
   const [view, setView] = useState<'trash' | 'archive'>('trash');
@@ -34,7 +37,7 @@ function Trash() {
   const act = useAction();
   const { data, isPending } = useTrash();
   if (isPending || !data) return <Loading />;
-  const empty = !data.collections.length && !data.pages.length;
+  const empty = !data.collections.length && !data.pages.length && !data.items.length;
 
   return (
     <div className="space-y-6">
@@ -47,7 +50,7 @@ function Trash() {
             onClick={async () => {
               const ok = await confirmAction({
                 title: 'Empty the trash?',
-                message: `This permanently deletes ${data.collections.length} collection(s) and ${data.pages.length} page(s). Pages that also live in other collections are kept. This cannot be undone.`,
+                message: `This permanently deletes ${data.collections.length} collection(s), ${data.pages.length} page(s) and ${data.items.length} other item(s), including stored files. Pages that also live in other collections are kept. This cannot be undone.`,
                 confirm: 'Delete permanently',
                 danger: true,
               });
@@ -55,6 +58,7 @@ function Trash() {
               act(async () => {
                 for (const c of data.collections) await api.purgeCollection(c.id);
                 for (const p of data.pages) await api.purgePage(p.id).catch(() => {}); // may already be gone with its parent
+                for (const it of data.items) await api.purgeItem(it);
               }, 'Trash emptied');
             }}
           >
@@ -83,6 +87,29 @@ function Trash() {
                       danger: true,
                     });
                     if (ok) act(() => api.purgeCollection(c.id), 'Deleted permanently');
+                  }}
+                />
+              ))}
+            </Group>
+          )}
+          {data.items.length > 0 && (
+            <Group title="Articles, files & captures">
+              {data.items.map((it) => (
+                <Row
+                  key={it.id}
+                  icon={ITEM_ICON[it.item_type] ?? '•'}
+                  title={it.title}
+                  href={itemHref(it.item_type, it.id)}
+                  meta={`Deleted ${timeAgo(it.deleted_at)}`}
+                  onRestore={() => act(() => api.restoreItem(it.id), 'Restored')}
+                  onDelete={async () => {
+                    const ok = await confirmAction({
+                      title: `Delete “${it.title}” permanently?`,
+                      message: it.item_type === 'file' ? 'The stored original file and its highlights are deleted. This cannot be undone.' : 'This cannot be undone.',
+                      confirm: 'Delete permanently',
+                      danger: true,
+                    });
+                    if (ok) act(() => api.purgeItem(it), 'Deleted permanently');
                   }}
                 />
               ))}
@@ -121,7 +148,7 @@ function ArchiveList() {
   const act = useAction();
   const { data, isPending } = useArchive();
   if (isPending || !data) return <Loading />;
-  if (!data.collections.length && !data.pages.length)
+  if (!data.collections.length && !data.pages.length && !data.items.length)
     return <EmptyState title="Nothing archived">Archive collections or pages you want out of the way but not deleted.</EmptyState>;
   return (
     <div className="space-y-6">
@@ -135,6 +162,21 @@ function ArchiveList() {
               href={`/collections/${c.id}`}
               meta={`Archived ${timeAgo(c.archived_at)}`}
               onRestore={() => act(() => api.archiveCollection(c.id, false), 'Unarchived')}
+              restoreLabel="Unarchive"
+            />
+          ))}
+        </Group>
+      )}
+      {data.items.length > 0 && (
+        <Group title="Articles, files & captures">
+          {data.items.map((it) => (
+            <Row
+              key={it.id}
+              icon={ITEM_ICON[it.item_type] ?? '•'}
+              title={it.title}
+              href={itemHref(it.item_type, it.id)}
+              meta={`Archived ${timeAgo(it.archived_at)}`}
+              onRestore={() => act(() => api.archiveItem(it.id, false), 'Unarchived')}
               restoreLabel="Unarchive"
             />
           ))}

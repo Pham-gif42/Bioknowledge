@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import type { Collection } from './types';
+import type { CaptureSource, Collection, ItemSummary, ItemType } from './types';
 
 /** A tiny global store (no extra dependency). */
 function createStore<T>(initial: T) {
@@ -74,7 +74,10 @@ export type DialogReq =
     }
   | { kind: 'collection'; collection?: Collection }
   | { kind: 'quicknote'; collectionId?: string; tabId?: string; folderId?: string; parentPageId?: string }
-  | { kind: 'move'; pageId: string; placementId?: string; title: string };
+  | { kind: 'move'; pageId: string; placementId?: string; title: string; itemType?: ItemType }
+  | { kind: 'capture'; source?: CaptureSource; collectionId?: string }
+  | { kind: 'article'; collectionId?: string; start?: 'doi' | 'url' | 'pdf' | 'manual' }
+  | { kind: 'picker'; title: string; types: ItemType[]; exclude?: string[]; resolve: (v: ItemSummary | null) => void };
 
 const dialogStore = createStore<DialogReq | null>(null);
 export const useDialog = () => useStore(dialogStore);
@@ -93,6 +96,14 @@ export const openQuickNote = (o: Omit<Extract<DialogReq, { kind: 'quicknote' }>,
   dialogStore.set({ kind: 'quicknote', ...o });
 export const openMoveDialog = (o: Omit<Extract<DialogReq, { kind: 'move' }>, 'kind'>) =>
   dialogStore.set({ kind: 'move', ...o });
+
+export const openCapture = (o: { source?: CaptureSource; collectionId?: string } = {}) =>
+  dialogStore.set({ kind: 'capture', ...o });
+export const openAddArticle = (o: { collectionId?: string; start?: 'doi' | 'url' | 'pdf' | 'manual' } = {}) =>
+  dialogStore.set({ kind: 'article', ...o });
+export function pickItem(o: { title: string; types: ItemType[]; exclude?: string[] }) {
+  return new Promise<ItemSummary | null>((resolve) => dialogStore.set({ kind: 'picker', ...o, resolve }));
+}
 
 // ---------------------------------------------------------------------
 // Mobile navigation drawer
