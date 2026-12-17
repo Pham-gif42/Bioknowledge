@@ -93,6 +93,13 @@ const ItemNode = memo(function ItemNode({ data, selected }: NodeProps<ItemNodeTy
 
 const nodeTypes = { item: ItemNode };
 
+// Stable empty values: a fresh [] or {} on every render would re-run the
+// effects below in an endless loop ("Maximum update depth exceeded").
+const NO_LIST: never[] = [];
+const NO_MAP: Record<string, string[]> = {};
+const NO_SETTINGS: MapSettings = {};
+const NO_FILTERS: MapFilters = {};
+
 export function MapEditor({ id }: { id: string }) {
   const { data: map, isPending } = useMap(id);
   if (isPending) return <Loading />;
@@ -114,19 +121,19 @@ function Editor({ map }: { map: KnowledgeMap }) {
   const act = useAction();
   const qc = useQueryClient();
   const flow = useReactFlow();
-  const { data: mapNodes = [], isPending: loadingNodes } = useMapNodes(map.id);
-  const { data: relTypes = [] } = useRelationshipTypes();
-  const { data: collections = [] } = useCollections();
-  const { data: allTags = [] } = useAllTags();
+  const { data: mapNodes = NO_LIST, isPending: loadingNodes } = useMapNodes(map.id);
+  const { data: relTypes = NO_LIST } = useRelationshipTypes();
+  const { data: collections = NO_LIST } = useCollections();
+  const { data: allTags = NO_LIST } = useAllTags();
 
   const itemIds = useMemo(() => mapNodes.map((n) => n.item_id), [mapNodes]);
-  const { data: items = [] } = useQuery({ queryKey: ['map-items', itemIds], queryFn: () => maps.itemsByIds(itemIds), enabled: itemIds.length > 0 });
-  const { data: rels = [] } = useQuery({ queryKey: ['map-rels', map.id, itemIds], queryFn: () => maps.relationshipsAmong(itemIds), enabled: itemIds.length > 0 });
-  const { data: homes = {} } = useQuery({ queryKey: ['map-homes', itemIds], queryFn: () => docs.membershipsFor(itemIds), enabled: itemIds.length > 0 });
-  const { data: tagMap = {} } = useQuery({ queryKey: ['map-tags', itemIds], queryFn: () => docs.tagsFor(itemIds), enabled: itemIds.length > 0 });
+  const { data: items = NO_LIST } = useQuery({ queryKey: ['map-items', itemIds], queryFn: () => maps.itemsByIds(itemIds), enabled: itemIds.length > 0 });
+  const { data: rels = NO_LIST } = useQuery({ queryKey: ['map-rels', map.id, itemIds], queryFn: () => maps.relationshipsAmong(itemIds), enabled: itemIds.length > 0 });
+  const { data: homes = NO_MAP } = useQuery({ queryKey: ['map-homes', itemIds], queryFn: () => docs.membershipsFor(itemIds), enabled: itemIds.length > 0 });
+  const { data: tagMap = NO_MAP } = useQuery({ queryKey: ['map-tags', itemIds], queryFn: () => docs.tagsFor(itemIds), enabled: itemIds.length > 0 });
 
-  const settings: MapSettings = map.settings ?? {};
-  const filters: MapFilters = settings.filters ?? {};
+  const settings: MapSettings = map.settings ?? NO_SETTINGS;
+  const filters: MapFilters = settings.filters ?? NO_FILTERS;
   const showLabels = settings.showLabels ?? true;
   const showSuggested = settings.showSuggested ?? true;
 
