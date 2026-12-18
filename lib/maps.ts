@@ -2,7 +2,7 @@
 
 /** Phase 4 data layer: relationship types, relationships, maps and map nodes. */
 import { sb } from './supabase/client';
-import type { ItemType, KnowledgeMap, MapItem, MapLayout, MapNode, MapSettings, NodeSize, Relationship, RelationshipType } from './types';
+import type { ItemType, KnowledgeMap, MapDynamicSource, MapEdge, MapItem, MapLayout, MapNode, MapSettings, NodeSize, Relationship, RelationshipType } from './types';
 
 type Result<T> = { data: T | null; error: { message: string } | null };
 function must<T>(r: Result<T>): T {
@@ -111,16 +111,33 @@ export async function updateMap(id: string, patch: Partial<{ description: string
 }
 
 export async function listNodes(mapId: string): Promise<MapNode[]> {
-  return must(await sb().from('map_nodes').select('*').eq('map_id', mapId));
+  const rows = must<Partial<MapNode>[]>(await sb().from('map_nodes').select('*').eq('map_id', mapId));
+  // Works before and after migration 0008 (older rows have no kind/pin/hide).
+  return rows.map((r) => ({
+    id: r.id!,
+    map_id: r.map_id!,
+    kind: r.kind ?? 'item',
+    item_id: r.item_id ?? null,
+    keyword_id: r.keyword_id ?? null,
+    label: r.label ?? '',
+    note: r.note ?? '',
+    x: r.x ?? 0,
+    y: r.y ?? 0,
+    color: r.color ?? null,
+    size: r.size ?? 'md',
+    pinned: r.pinned ?? false,
+    hidden: r.hidden ?? false,
+    origin: r.origin ?? 'manual',
+  }));
 }
 
 /** Add items to a map (already-present items are skipped). */
-export async function addNodes(mapId: string, items: { id: string; x: number; y: number }[]) {
+export async function addNodes(mapId: string, items: { id: string; x: number; y: number }[], origin: 'manual' | 'dynamic' = 'manual') {
   if (!items.length) return;
   const r = await sb()
     .from('map_nodes')
     .upsert(
-      items.map((i) => ({ map_id: mapId, item_id: i.id, x: i.x, y: i.y })),
+      items.map((i) => ({ map_id: mapId, item_id: i.id, x: Math.round(i.x), y: Math.round(i.y), ...(origin !== 'manual' ? { origin } : {}) })),
       { onConflict: 'map_id,item_id', ignoreDuplicates: true },
     );
   if (r.error) throw new Error(r.error.message);
@@ -134,8 +151,105 @@ export async function saveNodePositions(nodes: { id: string; x: number; y: numbe
   );
 }
 
-export async function updateNode(id: string, patch: Partial<{ color: string | null; size: NodeSize }>) {
+export async function updateNode(id: string, patch: Partial<{ color: string | null; size: NodeSize; label: string; note: string; pinned: boolean; hidden: boolean; origin: 'manual' | 'derived' | 'dynamic' }>) {
   must(await sb().from('map_nodes').update(patch).eq('id', id));
+}
+
+export async function setNodesHidden(ids: string[], hidden: boolean) {
+  if (!ids.length) return;
+  must(await sb().from('map_nodes').update({ hidden }).in('id', ids));
+}
+
+/** Keyword nodes (one per keyword per map). Existing ones are left alone. */
+export async function addKeywordNodes(mapId: string, list: { keywordId: string; x: number; y: number }[], origin: 'manual' | 'derived' = 'manual') {
+  if (!list.length) return;
+  const existing = must<{ id: string; keyword_id: string }[]>(
+    await sb().from('map_nodes').select('id, keyword_id').eq('map_id', mapId).in('keyword_id', list.map((l) => l.keywordId)),
+  );
+  const have = new Set(existing.map((e) => e.keyword_id));
+  if (origin === 'manual' && existing.length) must(await sb().from('map_nodes').update({ origin: 'manual', hidden: false }).in('id', existing.map((e) => e.id)));
+  const fresh = list.filter((l) => !have.has(l.keywordId));
+  if (!fresh.length) return;
+  const r = await sb()
+    .from('map_nodes')
+    .insert(fresh.map((l) => ({ map_id: mapId, kind: 'keyword', keyword_id: l.keywordId, x: Math.round(l.x), y: Math.round(l.y), origin })));
+  if (r.error && !/duplicate key/i.test(r.error.message)) throw new Error(r.error.message);
+}
+
+export async function addCustomNode(mapId: string, label: string, x: number, y: number, note = '') {
+  return must<{ id: string }>(await sb().from('map_nodes').insert({ map_id: mapId, kind: 'custom', label: label.trim() || 'Idea', note, x: Math.round(x), y: Math.round(y) }).select('id').single()).id;
+}
+
+export async function removeNodes(ids: string[]) {
+  if (!ids.length) return;
+  must(await sb().from('map_nodes').delete().in('id', ids));
+}
+
+// Connections drawn only on one map (any node kinds).
+export async function listMapEdges(mapId: string): Promise<MapEdge[]> {
+  return must(await sb().from('map_edges').select('*').eq('map_id', mapId));
+}
+export async function createMapEdge(mapId: string, source: string, target: string, label: string) {
+  if (source === target) throw new Error('A node cannot be connected to itself.');
+  must(await sb().from('map_edges').insert({ map_id: mapId, source_node: source, target_node: target, label: label.trim() }));
+}
+export async function updateMapEdge(id: string, label: string) {
+  must(await sb().from('map_edges').update({ label: label.trim() }).eq('id', id));
+}
+export async function deleteMapEdge(id: string) {
+  must(await sb().from('map_edges').delete().eq('id', id));
+}
+
+/** Items that a dynamic map should contain right now. */
+export async function dynamicItemIds(src: MapDynamicSource): Promise<string[]> {
+  const sets: Set<string>[] = [];
+  if (src.collections?.length) {
+    const rows = must<{ item_id: string }[]>(await sb().from('collection_memberships').select('item_id').in('collection_id', src.collections));
+    sets.push(new Set(rows.map((r) => r.item_id)));
+  }
+  if (src.keywords?.length) {
+    const rows = must<{ item_id: string }[]>(await sb().from('item_keywords').select('item_id').in('keyword_id', src.keywords));
+    sets.push(new Set(rows.map((r) => r.item_id)));
+  }
+  // Collections and keywords add up; information types narrow the result.
+  let ids = sets.length ? [...new Set(sets.flatMap((s) => [...s]))] : null;
+  const types = src.types?.length ? src.types : null;
+  if (!ids && !types) return [];
+  const base = () => {
+    let q = sb().from('knowledge_items').select('id').is('deleted_at', null).is('archived_at', null).eq('map_hidden', false).neq('item_type', 'map').neq('item_type', 'ai_conversation');
+    if (types) q = q.in('item_type', types);
+    return q;
+  };
+  if (ids) {
+    const out: string[] = [];
+    for (let i = 0; i < ids.length; i += 150) {
+      const rows = must<{ id: string }[]>(await base().in('id', ids.slice(i, i + 150)));
+      out.push(...rows.map((r) => r.id));
+    }
+    return out;
+  }
+  return must<{ id: string }[]>(await base().order('updated_at', { ascending: false }).limit(400)).map((r) => r.id);
+}
+
+/**
+ * Bring a dynamic map up to date: add newly matching items, and take off
+ * items it added earlier that no longer match (unless you pinned them).
+ * Never deletes any original information.
+ */
+export async function syncDynamicMap(mapId: string, src: MapDynamicSource, existing: MapNode[]): Promise<{ added: string[]; removed: number }> {
+  const want = new Set(await dynamicItemIds(src));
+  const have = new Map(existing.filter((n) => n.kind === 'item' && n.item_id).map((n) => [n.item_id!, n]));
+  const add = [...want].filter((id) => !have.has(id));
+  const drop = existing.filter((n) => n.kind === 'item' && n.origin === 'dynamic' && !n.pinned && n.item_id && !want.has(n.item_id)).map((n) => n.id);
+  const maxX = existing.length ? Math.max(...existing.map((n) => n.x)) + 320 : 0;
+  const cols = Math.max(1, Math.ceil(Math.sqrt(add.length)));
+  await addNodes(
+    mapId,
+    add.map((id, i) => ({ id, x: maxX + (i % cols) * 260, y: Math.floor(i / cols) * 110 })),
+    'dynamic',
+  );
+  await removeNodes(drop);
+  return { added: add, removed: drop.length };
 }
 
 /** Removes the item from this map only — the original is never touched. */
@@ -171,6 +285,7 @@ export async function tagItemIds(tagId: string): Promise<string[]> {
 }
 
 export async function searchAnyItems(q: string, types: ItemType[]): Promise<MapItem[]> {
+  if (!types.length) return [];
   let query = sb().from('knowledge_items').select('id, item_type, title, created_at, updated_at, deleted_at').is('deleted_at', null).in('item_type', types);
   if (q.trim()) query = query.ilike('title', `%${q.trim().replace(/[%_\\]/g, '\\$&')}%`);
   return must(await query.order('updated_at', { ascending: false }).limit(60));

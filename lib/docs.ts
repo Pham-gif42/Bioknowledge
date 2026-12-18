@@ -10,6 +10,7 @@ import { currentUser, getBlock, listPageTabs, placeItem, saveBlock, createPage, 
 import { extractDoi, lookupDoi, lookupUrl, emptyMeta } from './metadata';
 import { textToDoc } from './utils';
 import { createEntry, createMeeting, isoDay } from './journal';
+import { reindexSoon } from './knowledge';
 import type {
   Annotation,
   Article,
@@ -167,6 +168,7 @@ export async function uploadFile(file: File, opts: { title?: string } = {}): Pro
     throw e;
   }
   const text = await indexText(id, file, ext);
+  reindexSoon(id, 'file', 500);
   return { id, text };
 }
 
@@ -198,6 +200,7 @@ export async function replaceFile(row: FileRow, file: File) {
   );
   await sb().storage.from(BUCKET).remove([row.storage_path]);
   await indexText(row.id, file, ext);
+  reindexSoon(row.id, 'file', 500);
 }
 
 /** Re-run text extraction (e.g. after a failure). */
@@ -264,6 +267,7 @@ export async function updateArticle(
   patch: Partial<Omit<Article, 'id' | 'title' | 'sensitivity' | 'archived_at' | 'deleted_at' | 'created_at' | 'updated_at' | 'is_favorite'>>,
 ) {
   must(await sb().from('articles').update(patch).eq('id', id));
+  reindexSoon(id, 'article');
 }
 
 export type ArticleInput =
@@ -530,6 +534,7 @@ export async function updateCapture(
   patch: Partial<Pick<Capture, 'status' | 'personal_notes' | 'destination_collection_id' | 'source_url' | 'original_text'>>,
 ) {
   must(await sb().from('captured_items').update(patch).eq('id', id));
+  reindexSoon(id, 'capture');
 }
 
 export async function setCaptureStatus(ids: string[], status: CaptureStatus) {

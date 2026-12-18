@@ -7,6 +7,7 @@
 import { sb } from './supabase/client';
 import { createPage, placeItem } from './api';
 import { appendQuoteToPage, placeInKindTab } from './docs';
+import { reindexSoon } from './knowledge';
 import type {
   ActionItem,
   ActionStatus,
@@ -129,6 +130,7 @@ export async function createEntry(title: string, fields: EntryFields, collection
 
 export async function updateEntry(id: string, patch: EntryFields) {
   must(await sb().from('work_entries').update(patch).eq('id', id));
+  reindexSoon(id, 'work_entry');
 }
 
 // ---------------------------------------------------------------------
@@ -162,6 +164,7 @@ export async function createMeeting(title: string, fields: MeetingFields, collec
 
 export async function updateMeeting(id: string, patch: MeetingFields) {
   must(await sb().from('meeting_records').update(patch).eq('id', id));
+  reindexSoon(id, 'meeting');
 }
 
 // ---------------------------------------------------------------------

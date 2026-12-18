@@ -14,6 +14,7 @@ import { ItemPicker } from './ItemPicker';
 import { NewWorkDialog, SaveInsightDialog } from './journal/JournalDialogs';
 import { NewMapDialog } from './maps/MapsView';
 import { AskAiPanel } from './ai/AiView';
+import { HighlightDialog } from './knowledge/HighlightDialog';
 import { COLOR_SWATCHES, ICON_SUGGESTIONS } from '@/lib/constants';
 import { cn, safeUrl, textToDoc } from '@/lib/utils';
 import type { Collection } from '@/lib/types';
@@ -45,6 +46,8 @@ export function DialogHost() {
       return <AskAiPanel items={d.items} question={d.question} />;
     case 'newMap':
       return <NewMapDialog preset={d.preset} />;
+    case 'highlight':
+      return <HighlightDialog preset={d.preset} />;
     case 'insight':
       return <SaveInsightDialog text={d.text} sourceId={d.sourceId} citation={d.citation} href={d.href} suggestedTitle={d.suggestedTitle} />;
   }

@@ -11,7 +11,7 @@ import { timeAgo } from '@/lib/utils';
 import { ITEM_ICON } from '@/lib/constants';
 
 const itemHref = (t: string, id: string) =>
-  t === 'article' ? `/articles/${id}` : t === 'file' ? `/files/${id}` : t === 'capture' ? `/inbox?item=${id}` : t === 'work_entry' ? `/journal/${id}` : t === 'meeting' ? `/meetings/${id}` : t === 'map' ? `/maps/${id}` : t === 'ai_conversation' ? `/ai?c=${id}` : `/go/${id}`;
+  t === 'article' ? `/articles/${id}` : t === 'file' ? `/files/${id}` : t === 'capture' ? `/inbox?item=${id}` : t === 'work_entry' ? `/journal/${id}` : t === 'meeting' ? `/meetings/${id}` : t === 'map' ? `/maps/${id}` : t === 'ai_conversation' ? `/ai?c=${id}` : t === 'highlight' ? `/highlights/${id}` : `/go/${id}`;
 
 export function TrashView() {
   const [view, setView] = useState<'trash' | 'archive'>('trash');

@@ -211,4 +211,30 @@ Requires running `supabase/migrations/0006_phase5_ai.sql` and adding `OPENAI_API
 
 Test: run migration 0007 → Articles & Files → tap an article → window opens → select words in the abstract → pick a colour → it stays highlighted after closing and reopening → tap the highlight → add a note → Notes tab lists it. With a PDF attached: the PDF opens in the window → highlight a passage → right panel “Article notes” → type → the same text shows on the full article page.
 
+## Keyword knowledge system & map upgrade ✅ (no AI key needed)
+
+- [x] Migration 0008: keyword dictionary + synonyms, item keywords (important / shown on maps), local text index, Knowledge Highlights (own item type), rejected-connection memory, map keyword/custom nodes, pin/hide, map-only connections, search covers highlights and keywords
+- [x] Free keyword extraction (`lib/keywords/extract.ts`): words and 1–3-word phrases, stop words, TF-IDF across your library, title/heading boosts, scientific-term detection (rAAV, AAV9, IL-6), dictionary + synonym matching, reasons for every suggestion — unit-tested
+- [x] PDF text: re-uses the text extracted at upload (Phase 2); article keywords also read the attached PDF
+- [x] Knowledge Settings panel (“Keywords & highlights”) on pages, articles (page + reader window), files/PDFs, captures, work entries, meetings and highlights: add/remove keywords, ★ important, 👁 shown on maps, suggestions (accept, rename, dismiss — dismissed words are not suggested again), Knowledge Highlights from the item, possible connections, “Show on knowledge maps”
+- [x] Keywords page: dictionary, search/sort, rename, colour, description, synonyms, merge, delete, every document/highlight with the keyword, “Map it”, “Scan my library”, “Review connections”
+- [x] Knowledge Highlights: from PDF selections (✨ Knowledge), PDF “Figure / table” button, article abstracts, page editor (✨ button), any text box (meetings, work entries) via “New highlight”; title, original content kept unchanged, notes, keywords (suggested locally), importance, page, location, source link, map visibility; list page with filters; detail page
+- [x] Keyword connections: items sharing approved keywords are suggested (with the reason, and a note that a shared keyword is not evidence); approve → normal “Related to” link (origin keyword, reason stored); reject → remembered
+- [x] Map: content modes Topic / Document / Knowledge / Combined, independent of the 5 layouts; canonical keyword nodes (one rAAV node connects every document with rAAV); keyword ↔ keyword links in Topic view; highlight → source links; “Keywords shown” threshold
+- [x] Map Add menu: documents, articles, notes, work entries, meetings, highlights, anything, keywords (optionally with their items), custom nodes, manual connections; source picker also selects by keyword
+- [x] Node panels: keyword (all documents + highlights, add to map), document (keywords, highlights, open original), highlight (full content, source + page), custom (label, note); connection panel explains why; approve / reject suggestions
+- [x] Expand / collapse / pin / hide (Hidden list) / focus / colour / size / remove; tidy-up layout keeps pinned nodes and removes overlaps (tested)
+- [x] Manual or dynamic maps (collections, keywords, types); dynamic maps update when opened or on demand; “Updates” panel for new connections
+- [x] Removing nodes, hiding, deleting a map or a keyword never deletes original documents
+
+Test (after running migration 0008):
+1. Open a PDF or article → “Keywords & highlights” → suggestions appear (or tap “Find keywords”) → ✓ accept “rAAV”, ★ it.
+2. Open a second item that mentions rAAV → accept rAAV there too → the panel shows a possible connection with “Both have the keyword “rAAV”” → Connect.
+3. In a PDF select a sentence → ✨ Knowledge → title, keywords, importance → Save. It appears under Knowledge Highlights.
+4. Keywords page → rAAV → add synonym “recombinant AAV” → items using that phrase are matched next time they are scanned.
+5. Maps → your map → view “Combined” → one rAAV keyword node joins both documents; tap it → documents + highlights listed. Switch to Topic / Document / Knowledge.
+6. Tap a dashed line → “Why they are connected” → Connect or Not related.
+7. Pin a node → ✨ wand → pinned node stays, nothing overlaps. Hide a node → “Hidden” button → Show.
+8. ⋯ → Map contents → Dynamic → choose keyword rAAV → items with rAAV appear; add rAAV to another item → reopen the map → it appears.
+
 ## Phase 6 — Advanced functionality ☐

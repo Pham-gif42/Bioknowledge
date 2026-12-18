@@ -262,6 +262,15 @@ export async function itemText(sb: SupabaseClient, id: string): Promise<ItemText
       if (c) base.segments.push({ text: lines([['Source', c.source_url], ['Captured text (unverified)', c.original_text], ['Personal notes', c.personal_notes]]) });
       break;
     }
+    case 'highlight': {
+      const h = await one('v_highlights', 'source_title, kind, content, note, page_number, location');
+      if (h)
+        base.segments.push({
+          text: lines([['Source', h.source_title], ['Type', h.kind], ['Location', h.location], ['Selected content', h.content], ['Personal note', h.note]]),
+          ...(typeof h.page_number === 'number' ? { page: h.page_number } : {}),
+        });
+      break;
+    }
     default:
       return null;
   }

@@ -1,7 +1,21 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import type { CaptureSource, Collection, ItemSummary, ItemType } from './types';
+import type { CaptureSource, Collection, HighlightKind, ItemSummary, ItemType } from './types';
+
+/** What the “New Knowledge Highlight” dialog starts with. */
+export interface HighlightPreset {
+  sourceId: string | null;
+  sourceTitle?: string;
+  sourceType?: ItemType;
+  content?: string;
+  kind?: HighlightKind;
+  page?: number | null;
+  location?: string;
+  anchor?: Record<string, unknown>;
+  annotationId?: string | null;
+  color?: string;
+}
 
 /** A tiny global store (no extra dependency). */
 function createStore<T>(initial: T) {
@@ -81,7 +95,8 @@ export type DialogReq =
   | { kind: 'newWork'; what: 'work_entry' | 'meeting'; collectionId?: string; date?: string }
   | { kind: 'insight'; text: string; sourceId: string; citation: string; href: string; suggestedTitle: string }
   | { kind: 'newMap'; preset?: { title?: string; itemIds?: string[] } }
-  | { kind: 'askAi'; items: { id: string; title: string; type: string }[]; question?: string };
+  | { kind: 'askAi'; items: { id: string; title: string; type: string }[]; question?: string }
+  | { kind: 'highlight'; preset: HighlightPreset };
 
 const dialogStore = createStore<DialogReq | null>(null);
 export const useDialog = () => useStore(dialogStore);
@@ -95,6 +110,7 @@ export function confirmAction(o: Omit<Extract<DialogReq, { kind: 'confirm' }>, '
   return new Promise<boolean>((resolve) => dialogStore.set({ ...o, kind: 'confirm', resolve }));
 }
 
+export const openHighlightDialog = (preset: HighlightPreset) => dialogStore.set({ kind: 'highlight', preset });
 export const openCollectionEditor = (collection?: Collection) => dialogStore.set({ kind: 'collection', collection });
 export const openQuickNote = (o: Omit<Extract<DialogReq, { kind: 'quicknote' }>, 'kind'> = {}) =>
   dialogStore.set({ kind: 'quicknote', ...o });

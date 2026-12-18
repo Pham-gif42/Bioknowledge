@@ -114,7 +114,7 @@ export interface UserSettings {
 }
 
 export interface SearchHit {
-  kind: 'collection' | 'page' | 'content' | 'article' | 'file' | 'capture' | 'work' | 'meeting' | 'map' | 'ai';
+  kind: 'collection' | 'page' | 'content' | 'article' | 'file' | 'capture' | 'work' | 'meeting' | 'map' | 'ai' | 'highlight' | 'keyword';
   id: string;
   title: string;
   snippet: string | null;
@@ -126,7 +126,7 @@ export interface SearchHit {
 // ---------------------------------------------------------------------
 // Phase 2 — capture & documents
 // ---------------------------------------------------------------------
-export type ItemType = 'page' | 'article' | 'file' | 'capture' | 'work_entry' | 'meeting' | 'ai_conversation' | 'map';
+export type ItemType = 'page' | 'article' | 'file' | 'capture' | 'work_entry' | 'meeting' | 'ai_conversation' | 'map' | 'highlight';
 export type ReadingStatus = 'to_read' | 'reading' | 'reviewed' | 'important' | 'archived';
 export type CaptureStatus = 'unprocessed' | 'under_review' | 'organized' | 'archived';
 export type CaptureSource =
@@ -350,12 +350,29 @@ export interface MapFilters {
   to?: string;
   focus?: string | null;
   depth?: number;
+  keywords?: string[];
+}
+
+/** What a map shows (independent of its graph layout). */
+export type MapContentMode = 'topic' | 'document' | 'knowledge' | 'combined';
+
+export interface MapDynamicSource {
+  collections?: string[];
+  keywords?: string[];
+  types?: string[];
 }
 
 export interface MapSettings {
   filters?: MapFilters;
   showLabels?: boolean;
   showSuggested?: boolean;
+  contentMode?: MapContentMode;
+  /** manual: only items you add. dynamic: follows collections / keywords / types. */
+  mode?: 'manual' | 'dynamic';
+  dynamic?: MapDynamicSource;
+  lastSyncAt?: string;
+  /** Show a keyword when at least this many items on the map carry it. */
+  keywordMin?: number;
 }
 
 export interface KnowledgeMap extends ItemBase {
@@ -368,14 +385,32 @@ export interface KnowledgeMap extends ItemBase {
   node_count: number;
 }
 
+export type MapNodeKind = 'item' | 'keyword' | 'custom';
+
 export interface MapNode {
   id: string;
   map_id: string;
-  item_id: string;
+  kind: MapNodeKind;
+  item_id: string | null;
+  keyword_id: string | null;
+  label: string;
+  note: string;
   x: number;
   y: number;
   color: string | null;
   size: NodeSize;
+  pinned: boolean;
+  hidden: boolean;
+  origin: 'manual' | 'derived' | 'dynamic';
+}
+
+/** A connection drawn only on one map (e.g. to a keyword or custom node). */
+export interface MapEdge {
+  id: string;
+  map_id: string;
+  source_node: string;
+  target_node: string;
+  label: string;
 }
 
 export interface Relationship {
@@ -384,8 +419,76 @@ export interface Relationship {
   target_id: string;
   relation_type: string;
   label: string | null;
-  origin: 'manual' | 'ai';
+  origin: 'manual' | 'ai' | 'keyword';
   status: 'approved' | 'suggested';
+  reason?: string;
+}
+
+// ---------------------------------------------------------------------
+// Keywords and Knowledge Highlights
+// ---------------------------------------------------------------------
+export interface Keyword {
+  id: string;
+  name: string;
+  norm: string;
+  color: string;
+  description: string;
+  item_count: number;
+  synonyms: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ItemKeyword {
+  id: string;
+  item_id: string;
+  keyword_id: string;
+  name: string;
+  color: string;
+  source: 'manual' | 'suggested';
+  important: boolean;
+  show_on_map: boolean;
+}
+
+export interface KeywordSuggestion {
+  term: string;
+  norm: string;
+  score: number;
+  reasons: string[];
+  keywordId?: string;
+}
+
+export type HighlightKind = 'text' | 'figure' | 'table' | 'image';
+
+export interface Highlight {
+  id: string;
+  title: string;
+  is_favorite: boolean;
+  map_hidden: boolean;
+  archived_at: string | null;
+  deleted_at: string | null;
+  created_at: string;
+  updated_at: string;
+  source_id: string | null;
+  source_title: string | null;
+  source_type: ItemType | null;
+  kind: HighlightKind;
+  content: string;
+  note: string;
+  importance: number;
+  page_number: number | null;
+  location: string;
+  anchor: Record<string, unknown>;
+  annotation_id: string | null;
+  color: string;
+}
+
+export interface ConnectionSuggestion {
+  a: string;
+  b: string;
+  keywords: { id: string; name: string; important: boolean }[];
+  score: number;
+  reason: string;
 }
 
 export interface MapItem {

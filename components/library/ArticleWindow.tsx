@@ -19,6 +19,7 @@ import { TagRow } from '../pages/TagRow';
 import { LinkedItems } from '../journal/LinkedItems';
 import { ArticleAiSummary, AskAiButton } from '../ai/AiActions';
 import { TextHighlighter, HighlightActions, placeHighlights } from './TextHighlighter';
+import { KnowledgeSettings } from '../knowledge/KnowledgeSettings';
 import { useAction, useAnnotations, useArticle, useArticleAnnotations, useFile } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import * as docs from '@/lib/docs';
@@ -198,7 +199,7 @@ function WindowBody({ a, max, setMax }: { a: Article; max: boolean; setMax: (v: 
         ) : a.pdf_file_id && (pdfPending || (pdf && !url && !urlError)) ? (
           <Loading label="Opening the PDF…" />
         ) : pdf && url ? (
-          <PdfReader file={pdf} url={url} embedded notesLabel="Article notes" notesPanel={<ArticleNotes a={a} compact />} />
+          <PdfReader file={pdf} url={url} embedded notesLabel="Article notes" notesPanel={<ArticleNotes a={a} compact />} highlightSource={{ id: a.id, title: a.title, type: 'article' }} />
         ) : (
           <AbstractReader a={a} error={urlError ? errorMessage(urlError) : null} />
         )}
@@ -338,6 +339,9 @@ function FullNotes({ a }: { a: Article }) {
         </Block>
         <Block title="Collections">
           <ItemCollections itemId={a.id} title={a.title} itemType="article" />
+        </Block>
+        <Block title="Keywords & highlights">
+          <KnowledgeSettings itemId={a.id} itemType="article" title={a.title} />
         </Block>
         <Block title="Related information">
           <LinkedItems itemId={a.id} />

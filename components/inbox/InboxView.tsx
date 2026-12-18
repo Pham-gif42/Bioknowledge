@@ -10,6 +10,7 @@ import { AutoSaveText } from '../shared';
 import { TagRow } from '../pages/TagRow';
 import { itemHref } from '../journal/LinkedItems';
 import { CaptureAiReview } from '../ai/AiActions';
+import { KnowledgeSettings } from '../knowledge/KnowledgeSettings';
 import { useAction, useCaptures, useCollections, useFile } from '@/lib/hooks';
 import * as docs from '@/lib/docs';
 import * as api from '@/lib/api';
@@ -260,6 +261,10 @@ function CaptureDetail({ capture: c, onClose, onOrganize, autoAi = false }: { ca
             }} />
         </section>
         <TagRow itemId={c.id} />
+        <section>
+          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Keywords & highlights</h3>
+          <KnowledgeSettings itemId={c.id} itemType="capture" title={c.title} />
+        </section>
         {c.ai_suggestions?.accepted && (
           <section className="rounded-lg border border-dashed border-line p-3">
             <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">AI summary (accepted, stored separately)</h3>

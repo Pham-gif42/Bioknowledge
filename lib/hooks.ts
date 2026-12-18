@@ -7,6 +7,7 @@ import * as docs from './docs';
 import * as journal from './journal';
 import * as maps from './maps';
 import * as ai from './ai/client';
+import * as kn from './knowledge';
 import type { ItemType } from './types';
 import { toast } from './store';
 import { errorMessage } from './utils';
@@ -87,6 +88,15 @@ export const useFile = (id: string | null | undefined) =>
 export const useCaptures = () => useQuery({ queryKey: ['captures'], queryFn: docs.listCaptures });
 export const useAnnotations = (fileId: string) =>
   useQuery({ queryKey: ['annotations', fileId], queryFn: () => docs.listAnnotations(fileId) });
+// Keywords and Knowledge Highlights
+export const useKeywords = () => useQuery({ queryKey: ['keywords'], queryFn: kn.listKeywords });
+export const useItemKeywords = (itemId: string) => useQuery({ queryKey: ['item-keywords', itemId], queryFn: () => kn.itemKeywords(itemId), enabled: Boolean(itemId), retry: false });
+export const useKeywordItems = (keywordId: string | null) =>
+  useQuery({ queryKey: ['keyword-items', keywordId], queryFn: () => kn.itemsWithKeyword(keywordId!), enabled: Boolean(keywordId) });
+export const useHighlights = (sourceId?: string) => useQuery({ queryKey: ['highlights', sourceId ?? 'all'], queryFn: () => kn.listHighlights({ sourceId }), retry: false });
+export const useHighlight = (id: string) => useQuery({ queryKey: ['highlight', id], queryFn: () => kn.getHighlight(id) });
+export const useMapHidden = (itemId: string) => useQuery({ queryKey: ['map-hidden', itemId], queryFn: () => kn.getMapHidden(itemId), retry: false });
+
 export const useArticleAnnotations = (articleId: string) =>
   useQuery({ queryKey: ['annotations', articleId], queryFn: () => docs.listArticleAnnotations(articleId), retry: false });
 export const useMembershipMap = (ids: string[]) =>

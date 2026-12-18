@@ -5,6 +5,7 @@
  * the database directly. Every call runs under row-level security.
  */
 import { sb } from './supabase/client';
+import { reindexSoon } from './knowledge';
 import type {
   Collection,
   CollectionTab,
@@ -308,6 +309,7 @@ export async function getBlock(pageTabId: string): Promise<ContentBlock | null> 
 
 /** Insert or update the rich-text block for a page tab. Returns the block id. */
 export async function saveBlock(v: { id: string | null; pageId: string; tabId: string; content: unknown; plain: string }) {
+  reindexSoon(v.pageId, 'page', 8000);
   if (v.id) {
     must(await sb().from('content_blocks').update({ content: v.content, plain_text: v.plain }).eq('id', v.id));
     return v.id;

@@ -105,7 +105,7 @@ export const CAPTURE_SOURCES: { id: import('./types').CaptureSource; label: stri
 ];
 
 export const ITEM_ICON: Record<string, string> = {
-  page: '📄', article: '📰', file: '📎', capture: '📥', work_entry: '🧰', meeting: '🗓️', ai_conversation: '💬', map: '🕸️',
+  page: '📄', article: '📰', file: '📎', capture: '📥', work_entry: '🧰', meeting: '🗓️', ai_conversation: '💬', map: '🕸️', highlight: '✨',
 };
 
 
@@ -167,6 +167,32 @@ export const MAP_LAYOUTS: { id: 'network' | 'mindmap' | 'tree' | 'cluster' | 'wo
 export const ITEM_TYPE_LABEL: Record<string, string> = {
   page: 'Knowledge pages', article: 'Articles', file: 'Files', capture: 'Captures',
   work_entry: 'Work entries', meeting: 'Meetings', ai_conversation: 'AI conversations', map: 'Maps',
+  highlight: 'Knowledge Highlights',
 };
 
 export const MAP_NODE_COLORS = ['#115E59', '#2563EB', '#B45309', '#7C6A9E', '#BE123C', '#4D7C0F', '#475569', '#0891B2'];
+
+// ---------------------------------------------------------------------
+// Keywords, highlights and map content modes
+// ---------------------------------------------------------------------
+export const MAP_CONTENT_MODES: { id: 'topic' | 'document' | 'knowledge' | 'combined'; label: string; hint: string }[] = [
+  { id: 'combined', label: 'Combined', hint: 'Keywords, documents and highlights together' },
+  { id: 'topic', label: 'Topic view', hint: 'Keywords and central concepts' },
+  { id: 'document', label: 'Document view', hint: 'Original documents and their links' },
+  { id: 'knowledge', label: 'Knowledge view', hint: 'Your Knowledge Highlights' },
+];
+
+export const HIGHLIGHT_KINDS: { id: 'text' | 'figure' | 'table' | 'image'; label: string; icon: string }[] = [
+  { id: 'text', label: 'Text', icon: '✨' },
+  { id: 'figure', label: 'Figure', icon: '📊' },
+  { id: 'table', label: 'Table', icon: '▦' },
+  { id: 'image', label: 'Image', icon: '🖼️' },
+];
+
+export const IMPORTANCE: { id: 1 | 2 | 3; label: string }[] = [
+  { id: 1, label: 'Low' },
+  { id: 2, label: 'Medium' },
+  { id: 3, label: 'High' },
+];
+
+export const KEYWORD_COLORS = ['#7C6A9E', '#115E59', '#2563EB', '#B45309', '#BE123C', '#4D7C0F', '#0891B2', '#475569'];

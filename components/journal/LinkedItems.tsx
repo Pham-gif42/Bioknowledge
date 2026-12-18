@@ -27,7 +27,9 @@ export const itemHref = (type: ItemType | string, id: string) =>
               ? `/maps/${id}`
               : type === 'ai_conversation'
                 ? `/ai?c=${id}`
-                : `/pages/${id}`;
+                : type === 'highlight'
+                  ? `/highlights/${id}`
+                  : `/pages/${id}`;
 
 /**
  * Related information for any item: links it makes ("→"), backlinks from

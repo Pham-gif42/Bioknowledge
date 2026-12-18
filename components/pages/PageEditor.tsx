@@ -23,10 +23,12 @@ import {
   Quote,
   Redo2,
   Strikethrough,
+  Sparkles,
   Undo2,
 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import * as api from '@/lib/api';
-import { promptText, setSaveState } from '@/lib/store';
+import { openHighlightDialog, promptText, setSaveState, toast } from '@/lib/store';
 import { cn, safeUrl } from '@/lib/utils';
 import type { ContentBlock } from '@/lib/types';
 
@@ -187,7 +189,7 @@ export function PageEditor({
           </button>
         </div>
       )}
-      {editable && editor && <Toolbar editor={editor} />}
+      {editable && editor && <Toolbar editor={editor} pageId={pageId} />}
       <div className="bk-prose">
         <EditorContent editor={editor} />
       </div>
@@ -199,7 +201,8 @@ function isDoc(v: unknown): boolean {
   return Boolean(v && typeof v === 'object' && (v as { type?: unknown }).type === 'doc');
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+function Toolbar({ editor, pageId }: { editor: Editor; pageId: string }) {
+  const qc = useQueryClient();
   const btn = (label: string, icon: ReactNode, run: () => void, active = false, disabled = false) => (
     <button
       key={label}
@@ -249,6 +252,14 @@ function Toolbar({ editor }: { editor: Editor }) {
       {btn('Quote', <Quote className="h-4 w-4" />, () => c().toggleBlockquote().run(), editor.isActive('blockquote'))}
       {btn('Code block', <CodeSquare className="h-4 w-4" />, () => c().toggleCodeBlock().run(), editor.isActive('codeBlock'))}
       {btn('Divider', <Minus className="h-4 w-4" />, () => c().setHorizontalRule().run())}
+      {sep('s2b')}
+      {btn('Save the selected text as a Knowledge Highlight', <Sparkles className="h-4 w-4 text-accent" />, () => {
+        const { from, to } = editor.state.selection;
+        const text = editor.state.doc.textBetween(from, to, '\n').trim();
+        if (!text) return toast('Select some text first, then tap ✨.');
+        const title = qc.getQueryData<{ title?: string } | null>(['page', pageId])?.title;
+        openHighlightDialog({ sourceId: pageId, sourceTitle: title, sourceType: 'page', content: text });
+      })}
       {sep('s3')}
       {btn('Undo', <Undo2 className="h-4 w-4" />, () => c().undo().run(), false, !editor.can().undo())}
       {btn('Redo', <Redo2 className="h-4 w-4" />, () => c().redo().run(), false, !editor.can().redo())}

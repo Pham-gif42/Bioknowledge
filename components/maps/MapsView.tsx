@@ -21,7 +21,7 @@ export function MapsView() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-serif text-3xl text-ink">Knowledge Maps</h1>
-          <p className="mt-1 text-sm text-muted">Hand-picked, interactive maps. Each one shows only what you choose.</p>
+          <p className="mt-1 text-sm text-muted">Interactive maps of your documents, keywords and highlights — hand-picked, or following a collection or keyword.</p>
         </div>
         <Button variant="primary" onClick={() => openNewMap()}>
           <Plus className="h-4 w-4" /> New map
@@ -46,7 +46,8 @@ export function MapsView() {
                   </div>
                   <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm text-muted">{m.description || 'No description.'}</p>
                   <p className="mt-2 text-xs text-muted">
-                    {m.node_count} item{m.node_count === 1 ? '' : 's'} · {MAP_LAYOUTS.find((l) => l.id === m.layout)?.label} · {timeAgo(m.updated_at)}
+                    {m.node_count} node{m.node_count === 1 ? '' : 's'} · {MAP_LAYOUTS.find((l) => l.id === m.layout)?.label}
+                    {m.settings?.mode === 'dynamic' ? ' · Dynamic' : ''} · {timeAgo(m.updated_at)}
                   </p>
                 </div>
               </Link>

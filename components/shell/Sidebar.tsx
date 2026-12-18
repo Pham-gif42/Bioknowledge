@@ -11,6 +11,7 @@ import {
   FileText,
   Home,
   Inbox,
+  KeyRound,
   NotebookPen,
   Plus,
   Settings,
@@ -114,6 +115,8 @@ function SidebarBody({ collapsed }: { collapsed: boolean }) {
         {item('/library', <FileText className="h-4 w-4" />, MODULES.articles.label, MODULES.articles.phase)}
         {item('/journal', <NotebookPen className="h-4 w-4" />, MODULES.journal.label, MODULES.journal.phase)}
         {item('/maps', <Share2 className="h-4 w-4" />, MODULES.map.label, MODULES.map.phase)}
+        {item('/highlights', <Sparkles className="h-4 w-4" />, 'Knowledge Highlights')}
+        {item('/keywords', <KeyRound className="h-4 w-4" />, 'Keywords')}
         {item('/ai', <Bot className="h-4 w-4" />, MODULES.ai.label, MODULES.ai.phase)}
 
         {heading('My Collections')}
@@ -139,7 +142,7 @@ function SidebarBody({ collapsed }: { collapsed: boolean }) {
         {item('/backup', <Database className="h-4 w-4" />, 'Data & Backup')}
       </nav>
       <div className={cn('border-t border-line px-4 py-2.5 text-[11px] text-muted', mini && 'lg:hidden')}>
-        <Sparkles className="mr-1 inline h-3 w-3" /> Phase 5 · AI assistant
+        <Sparkles className="mr-1 inline h-3 w-3" /> Keywords &amp; maps update
       </div>
     </div>
   );

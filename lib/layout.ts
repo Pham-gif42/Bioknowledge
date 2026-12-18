@@ -239,3 +239,61 @@ export function withinDepth(focus: string, depth: number, edges: LEdge[]): Set<s
   }
   return seen;
 }
+
+/**
+ * Push apart boxes that overlap (keeps `fixed` nodes where they are).
+ * Positions are top-left corners. Runs a few passes of pairwise separation.
+ */
+export function resolveOverlaps(nodes: LNode[], pos: Positions, fixed: Set<string> = new Set(), gap = 28, passes = 80): Positions {
+  const out: Positions = {};
+  for (const n of nodes) if (pos[n.id]) out[n.id] = { ...pos[n.id] };
+  const list = nodes.filter((n) => out[n.id]);
+  for (let pass = 0; pass < passes; pass++) {
+    let moved = false;
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i];
+        const b = list[j];
+        const pa = out[a.id];
+        const pb = out[b.id];
+        const ax = pa.x + a.w / 2;
+        const ay = pa.y + a.h / 2;
+        const bx = pb.x + b.w / 2;
+        const by = pb.y + b.h / 2;
+        const ox = (a.w + b.w) / 2 + gap - Math.abs(ax - bx);
+        const oy = (a.h + b.h) / 2 + gap - Math.abs(ay - by);
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        const fa = fixed.has(a.id);
+        const fb = fixed.has(b.id);
+        if (fa && fb) continue;
+        // Separate along the axis that needs the smaller push.
+        const alongX = ox < oy;
+        const amount = alongX ? ox : oy;
+        let dir = alongX ? Math.sign(bx - ax) : Math.sign(by - ay);
+        if (dir === 0) dir = (i + j) % 2 ? 1 : -1;
+        const shareA = fa ? 0 : fb ? 1 : 0.5;
+        const shareB = fb ? 0 : fa ? 1 : 0.5;
+        if (alongX) {
+          pa.x -= dir * amount * shareA;
+          pb.x += dir * amount * shareB;
+        } else {
+          pa.y -= dir * amount * shareA;
+          pb.y += dir * amount * shareB;
+        }
+      }
+    if (!moved) break;
+  }
+  for (const k of Object.keys(out)) out[k] = { x: Math.round(out[k].x), y: Math.round(out[k].y) };
+  return out;
+}
+
+/** Layout + keep pinned nodes in place + remove overlaps. */
+export function arrange(kind: MapLayout, nodes: LNode[], edges: LEdge[], opts: { center?: string | null; pinned?: Positions } = {}): Positions {
+  const base = layout(kind, nodes, edges, opts.center);
+  const pinned = opts.pinned ?? {};
+  // Shift the fresh layout so it sits next to the pinned nodes rather than on top of them.
+  const pinnedIds = new Set(Object.keys(pinned));
+  for (const id of pinnedIds) if (base[id]) base[id] = { ...pinned[id] };
+  return resolveOverlaps(nodes, base, pinnedIds);
+}

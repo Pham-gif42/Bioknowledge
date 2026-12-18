@@ -10,6 +10,7 @@ import { AutoSaveText, ItemCollections } from '../shared';
 import { TagRow } from '../pages/TagRow';
 import { ActionList } from './ActionList';
 import { LinkedItems } from './LinkedItems';
+import { KnowledgeSettings } from '../knowledge/KnowledgeSettings';
 import { AskAiButton, MeetingAiNotes } from '../ai/AiActions';
 import { PeopleInput } from './JournalDialogs';
 import { Card, Section, TitleField } from './WorkEntryView';
@@ -201,6 +202,9 @@ function MeetingBody({ m }: { m: Meeting }) {
         <aside className="space-y-5">
           <Card title="Collections">
             <ItemCollections itemId={m.id} title={m.title} itemType="meeting" />
+          </Card>
+          <Card title="Keywords & highlights">
+            <KnowledgeSettings itemId={m.id} itemType="meeting" title={m.title} />
           </Card>
           <Card title="Attachments & related knowledge">
             <LinkedItems itemId={m.id} />

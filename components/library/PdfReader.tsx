@@ -25,6 +25,7 @@ import {
   PanelRight,
   Plus,
   Search,
+  Sparkles,
   StickyNote,
   Trash2,
   X,
@@ -39,7 +40,7 @@ import * as maps from '@/lib/maps';
 import { useAction, useAnnotations, useCollections, useMemberships } from '@/lib/hooks';
 import * as docs from '@/lib/docs';
 import { setupWorker } from '@/lib/pdf';
-import { openAskAi, pickItem, promptText, toast } from '@/lib/store';
+import { openAskAi, openHighlightDialog, pickItem, promptText, toast } from '@/lib/store';
 import { cn, errorMessage } from '@/lib/utils';
 import type { Annotation, FileRow, Rect } from '@/lib/types';
 
@@ -66,6 +67,7 @@ export default function PdfReader({
   embedded = false,
   notesPanel,
   notesLabel = 'Notes',
+  highlightSource,
 }: {
   file: FileRow;
   url: string;
@@ -75,7 +77,10 @@ export default function PdfReader({
   /** Replaces the "Notes" panel (e.g. the article's own notes). */
   notesPanel?: ReactNode;
   notesLabel?: string;
+  /** Which item Knowledge Highlights belong to (defaults to this file; the article in the article window). */
+  highlightSource?: { id: string; title: string; type: 'file' | 'article' };
 }) {
+  const hlSource = highlightSource ?? { id: file.id, title: file.title, type: 'file' as const };
   const router = useRouter();
   const act = useAction();
   const { data: annotations = [] } = useAnnotations(file.id);
@@ -287,6 +292,15 @@ export default function PdfReader({
         <IconButton label="Zoom in" onClick={() => setScale((s) => Math.min(3, +(s + 0.15).toFixed(2)))}>
           <Plus className="h-4 w-4" />
         </IconButton>
+        <span className="mx-1 h-5 w-px bg-line" />
+        <button
+          type="button"
+          onClick={() => openHighlightDialog({ sourceId: hlSource.id, sourceTitle: hlSource.title, sourceType: hlSource.type, kind: 'figure', page, anchor: { file_id: file.id } })}
+          className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs text-ink hover:bg-surface-2"
+          title="Save a figure, table or image on this page as a Knowledge Highlight"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-accent" /> <span className="hidden md:inline">Figure / table</span>
+        </button>
         {!embedded && (
           <IconButton label={fullscreen ? 'Exit full screen' : 'Full screen'} onClick={() => setFullscreen((f) => !f)}>
             {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -487,6 +501,21 @@ export default function PdfReader({
                       toast(`Added to the map “${target.title}” (as a new page linked to this PDF)`);
                     })
                   }
+                  onKnowledge={() =>
+                    withSelection(async (s) => {
+                      const ann = await docs.addAnnotation({ file_id: file.id, page_number: s.page, quote: s.quote, color: COLORS[0], rects: s.rects });
+                      openHighlightDialog({
+                        sourceId: hlSource.id,
+                        sourceTitle: hlSource.title,
+                        sourceType: hlSource.type,
+                        content: s.quote,
+                        page: s.page,
+                        anchor: { file_id: file.id, rects: s.rects },
+                        annotationId: ann.id,
+                        color: COLORS[0],
+                      });
+                    })
+                  }
                   onClose={() => setSel(null)}
                 />
               )}
@@ -569,6 +598,7 @@ function SelectionBar({
   onExplain,
   onWorkEntry,
   onMap,
+  onKnowledge,
   onClose,
 }: {
   top: number;
@@ -579,6 +609,7 @@ function SelectionBar({
   onExplain: () => void;
   onWorkEntry: () => void;
   onMap: () => void;
+  onKnowledge: () => void;
   onClose: () => void;
 }) {
   // Keep the text selection alive while pressing these buttons.
@@ -598,6 +629,9 @@ function SelectionBar({
         <button key={c} type="button" className="h-6 w-6 rounded-full border border-line" style={{ background: c }} onClick={() => onHighlight(c)} aria-label="Highlight" title="Highlight" />
       ))}
       <span className="mx-0.5 h-5 w-px bg-line" />
+      <button type="button" className={cn(btn, 'font-medium text-accent')} onClick={onKnowledge} title="Save as a Knowledge Highlight (title, notes, keywords)">
+        <Sparkles className="h-3.5 w-3.5" /> Knowledge
+      </button>
       <button type="button" className={btn} onClick={onNote}>
         <StickyNote className="h-3.5 w-3.5" /> Note
       </button>

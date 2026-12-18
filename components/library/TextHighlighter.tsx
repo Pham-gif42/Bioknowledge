@@ -6,10 +6,10 @@
  * words, so they can be found again even if the text is edited later.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Bot, FilePlus2, StickyNote, Trash2, X } from 'lucide-react';
+import { Bot, FilePlus2, Sparkles, StickyNote, Trash2, X } from 'lucide-react';
 import { useAction, useArticleAnnotations } from '@/lib/hooks';
 import * as docs from '@/lib/docs';
-import { openAskAi, pickItem, promptText, toast } from '@/lib/store';
+import { openAskAi, openHighlightDialog, pickItem, promptText, toast } from '@/lib/store';
 import { cn, errorMessage } from '@/lib/utils';
 import type { Annotation } from '@/lib/types';
 
@@ -175,6 +175,23 @@ export function TextHighlighter({
               <button key={c} type="button" className="h-6 w-6 rounded-full border border-line" style={{ background: c }} onClick={() => save(c)} aria-label="Highlight" title="Highlight" />
             ))}
             <span className="mx-0.5 h-5 w-px bg-line" />
+            <button
+              type="button"
+              className={cn(btn, 'font-medium text-accent')}
+              title="Save as a Knowledge Highlight (title, notes, keywords)"
+              onClick={async () => {
+                const s = sel;
+                clear();
+                try {
+                  const ann = await docs.addTextAnnotation({ article_id: articleId, text_field: field, text_start: s.start, text_end: s.end, quote: s.quote, color: HIGHLIGHT_COLORS[0] });
+                  openHighlightDialog({ sourceId: articleId, sourceTitle: articleTitle, sourceType: 'article', content: s.quote, location: field === 'abstract' ? 'Abstract' : field, anchor: { article_id: articleId, field, start: s.start, end: s.end }, annotationId: ann.id });
+                } catch (e) {
+                  toast(errorMessage(e), 'error');
+                }
+              }}
+            >
+              <Sparkles className="h-3.5 w-3.5" /> Knowledge
+            </button>
             <button
               type="button"
               className={btn}

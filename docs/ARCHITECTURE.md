@@ -132,3 +132,13 @@ lib/store.ts                   Tiny global stores: save status, toasts, dialogs,
 | **4 — Knowledge Map** ✅ | Relationships, backlinks panel, React Flow maps, source picker, layouts, filters, saved maps | Removing a node never deletes the original |
 | **5 — AI** ✅ | Server AI routes, context picker, extraction + chunking, embeddings, cited answers, AI-assisted capture, suggested links, save answers | Assistant uses only the selected, authorised context |
 | 6 — Advanced | Slash menu & advanced blocks, charts/diagrams/formulas, sandboxed HTML, semantic global search, version history, import/restore, PDF & Markdown export, performance | — |
+
+
+## Keywords, Knowledge Highlights and keyword maps (no AI)
+
+- `lib/keywords/extract.ts` — pure keyword extraction (TF-IDF, phrases, boosts, dictionary/synonyms). Runs in the browser.
+- `lib/knowledge.ts` — keyword dictionary, item keywords, local text index (`item_text_index`), suggestions, keyword-based connection suggestions, Knowledge Highlights.
+- `lib/graph.ts` — pure “what does this map show” builder: content modes, keyword nodes, every edge with a reason. Unit-tested.
+- `lib/layout.ts` — layouts plus `resolveOverlaps` / `arrange` (pinned nodes stay put).
+- Tables: `keywords`, `keyword_synonyms`, `item_keywords`, `item_text_index`, `knowledge_highlights` (+ `knowledge_items.item_type = 'highlight'`), `connection_decisions`, `map_edges`; `map_nodes` gained `kind`, `keyword_id`, `label`, `note`, `pinned`, `hidden`, `origin`.
+- Shared keywords are only ever *suggestions*; approving one creates a normal relationship with `origin = 'keyword'` and the reason stored.

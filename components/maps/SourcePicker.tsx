@@ -3,22 +3,34 @@
 import { useEffect, useState } from 'react';
 import { Check, Search } from 'lucide-react';
 import { Button, Input, Segmented, Spinner } from '../ui';
-import { useAllTags, useCollections, useTabs } from '@/lib/hooks';
+import { useAllTags, useCollections, useKeywords, useTabs } from '@/lib/hooks';
+import * as kn from '@/lib/knowledge';
 import * as maps from '@/lib/maps';
 import { toast } from '@/lib/store';
 import { ITEM_ICON, ITEM_TYPE_LABEL } from '@/lib/constants';
 import { cn, errorMessage, timeAgo } from '@/lib/utils';
 import type { ItemType, MapItem } from '@/lib/types';
 
-const ALL_TYPES: ItemType[] = ['page', 'article', 'file', 'meeting', 'work_entry', 'capture', 'map'];
+const ALL_TYPES: ItemType[] = ['page', 'article', 'file', 'highlight', 'meeting', 'work_entry', 'capture', 'map'];
 const NONE: string[] = [];
 
 /**
  * Choose exactly what goes on a map: individual items from any module,
  * a whole collection (or one of its tabs), or everything with a tag.
  */
-export function SourcePicker({ selected, onChange, exclude = NONE }: { selected: string[]; onChange: (ids: string[]) => void; exclude?: string[] }) {
-  const [mode, setMode] = useState<'items' | 'collection' | 'tag'>('items');
+export function SourcePicker({
+  selected,
+  onChange,
+  exclude = NONE,
+  types: initialTypes,
+}: {
+  selected: string[];
+  onChange: (ids: string[]) => void;
+  exclude?: string[];
+  /** Start the search limited to these information types. */
+  types?: ItemType[];
+}) {
+  const [mode, setMode] = useState<'items' | 'collection' | 'tag' | 'keyword'>('items');
   return (
     <div className="space-y-3">
       <Segmented
@@ -29,9 +41,11 @@ export function SourcePicker({ selected, onChange, exclude = NONE }: { selected:
           { id: 'items', label: 'Individual items' },
           { id: 'collection', label: 'Collection' },
           { id: 'tag', label: 'Tag' },
+          { id: 'keyword', label: 'Keyword' },
         ]}
       />
-      {mode === 'items' && <ItemSearch selected={selected} onChange={onChange} exclude={exclude} />}
+      {mode === 'items' && <ItemSearch selected={selected} onChange={onChange} exclude={exclude} initialTypes={initialTypes} />}
+      {mode === 'keyword' && <KeywordSource selected={selected} onChange={onChange} exclude={exclude} />}
       {mode === 'collection' && <CollectionSource selected={selected} onChange={onChange} exclude={exclude} />}
       {mode === 'tag' && <TagSource selected={selected} onChange={onChange} exclude={exclude} />}
       <p className="text-xs text-muted">{selected.length} item{selected.length === 1 ? '' : 's'} selected.</p>
@@ -39,9 +53,9 @@ export function SourcePicker({ selected, onChange, exclude = NONE }: { selected:
   );
 }
 
-function ItemSearch({ selected, onChange, exclude }: { selected: string[]; onChange: (ids: string[]) => void; exclude: string[] }) {
+function ItemSearch({ selected, onChange, exclude, initialTypes }: { selected: string[]; onChange: (ids: string[]) => void; exclude: string[]; initialTypes?: ItemType[] }) {
   const [q, setQ] = useState('');
-  const [types, setTypes] = useState<ItemType[]>(ALL_TYPES);
+  const [types, setTypes] = useState<ItemType[]>(initialTypes?.length ? initialTypes : ALL_TYPES);
   const [items, setItems] = useState<MapItem[] | null>(null);
 
   useEffect(() => {
@@ -190,6 +204,44 @@ function TagSource({ selected, onChange, exclude }: { selected: string[]; onChan
       >
         Add tagged items
       </Button>
+    </div>
+  );
+}
+
+function KeywordSource({ selected, onChange, exclude }: { selected: string[]; onChange: (ids: string[]) => void; exclude: string[] }) {
+  const { data: keywords = [] } = useKeywords();
+  const [keywordId, setKeywordId] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="space-y-2">
+      <select value={keywordId} onChange={(e) => setKeywordId(e.target.value)} className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm" aria-label="Keyword">
+        <option value="">Choose a keyword…</option>
+        {keywords.map((k) => (
+          <option key={k.id} value={k.id}>
+            {k.name} ({k.item_count})
+          </option>
+        ))}
+      </select>
+      <Button
+        size="sm"
+        disabled={!keywordId || busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const items = await kn.itemsWithKeyword(keywordId);
+            const ids = items.map((i) => i.id).filter((id) => !exclude.includes(id));
+            onChange([...new Set([...selected, ...ids])]);
+            toast(`${ids.length} item${ids.length === 1 ? '' : 's'} selected`);
+          } catch (e) {
+            toast(errorMessage(e), 'error');
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        Select everything with this keyword
+      </Button>
+      {!keywords.length && <p className="text-xs text-muted">No keywords yet — add them in any document’s “Keywords & highlights”.</p>}
     </div>
   );
 }
