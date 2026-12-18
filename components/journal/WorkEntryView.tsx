@@ -10,7 +10,7 @@ import { AutoSaveText, ItemCollections } from '../shared';
 import { TagRow } from '../pages/TagRow';
 import { ActionList } from './ActionList';
 import { LinkedItems } from './LinkedItems';
-import { HighlightsPanel, KeywordsPanel } from '../knowledge/KnowledgeSettings';
+import { KeywordsPanel } from '../knowledge/KnowledgeSettings';
 import { AskAiButton } from '../ai/AiActions';
 import { useAction, useActions, useActivityTypes, useEntry } from '@/lib/hooks';
 import * as api from '@/lib/api';
@@ -179,9 +179,6 @@ function EntryBody({ e }: { e: WorkEntry }) {
           </Card>
           <Card title="Keywords">
             <KeywordsPanel itemId={e.id} itemType="work_entry" title={e.title} />
-          </Card>
-          <Card title="Knowledge Highlights">
-            <HighlightsPanel itemId={e.id} itemType="work_entry" title={e.title} />
           </Card>
           <Card title="Related articles, pages & attachments">
             <LinkedItems itemId={e.id} />

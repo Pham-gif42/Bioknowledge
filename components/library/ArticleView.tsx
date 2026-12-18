@@ -15,7 +15,7 @@ import * as api from '@/lib/api';
 import * as docs from '@/lib/docs';
 import { confirmAction, openArticleWindow, openMoveDialog, toast } from '@/lib/store';
 import { TextHighlighter } from './TextHighlighter';
-import { HighlightsPanel, KeywordsPanel } from '../knowledge/KnowledgeSettings';
+import { KeywordsPanel } from '../knowledge/KnowledgeSettings';
 import { formatDate, safeUrl } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import type { Article } from '@/lib/types';
@@ -218,9 +218,6 @@ function ArticleBody({ a }: { a: Article }) {
           </SideCard>
           <SideCard title="Keywords">
             <KeywordsPanel itemId={a.id} itemType="article" title={a.title} />
-          </SideCard>
-          <SideCard title="Knowledge Highlights">
-            <HighlightsPanel itemId={a.id} itemType="article" title={a.title} />
           </SideCard>
           <SideCard title="Related information">
             <LinkedItems itemId={a.id} />

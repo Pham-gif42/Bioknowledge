@@ -355,3 +355,11 @@ export async function addItemWithKeywords(mapId: string, itemId: string, keyword
     );
   }
 }
+
+/** Maps that contain this item (not in the trash). */
+export async function mapsWithItem(itemId: string): Promise<{ id: string; title: string }[]> {
+  const rows = must<{ map_id: string }[]>(await sb().from('map_nodes').select('map_id').eq('item_id', itemId));
+  const ids = [...new Set(rows.map((r) => r.map_id))];
+  if (!ids.length) return [];
+  return must<{ id: string; title: string }[]>(await sb().from('knowledge_items').select('id, title').in('id', ids).is('deleted_at', null).order('title'));
+}

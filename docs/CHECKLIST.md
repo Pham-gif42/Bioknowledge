@@ -244,4 +244,10 @@ Test (after running migration 0008):
 - [x] Maps show every chosen keyword (no longer only keywords shared by 2+ items); the threshold is still available in Filters
 - [x] In the map, a document’s panel lets you choose/unchoose its keywords directly
 
+### Update: simple keyword flow
+- [x] Select a word while reading (PDF, article abstract, page editor) → 🔑 Keyword saves it on that document
+- [x] Keywords panel: list of keywords, each with a “Show on map” switch and ×; type to add; “Keyword ideas from this text” (optional)
+- [x] If the document is on no map yet, switching on asks which map once, then adds the document and keyword
+- [x] Knowledge Highlights removed from the reading flow and sidebar (data kept; still reachable at /highlights)
+
 ## Phase 6 — Advanced functionality ☐

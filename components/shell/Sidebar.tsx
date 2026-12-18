@@ -115,7 +115,6 @@ function SidebarBody({ collapsed }: { collapsed: boolean }) {
         {item('/library', <FileText className="h-4 w-4" />, MODULES.articles.label, MODULES.articles.phase)}
         {item('/journal', <NotebookPen className="h-4 w-4" />, MODULES.journal.label, MODULES.journal.phase)}
         {item('/maps', <Share2 className="h-4 w-4" />, MODULES.map.label, MODULES.map.phase)}
-        {item('/highlights', <Sparkles className="h-4 w-4" />, 'Knowledge Highlights')}
         {item('/keywords', <KeyRound className="h-4 w-4" />, 'Keywords')}
         {item('/ai', <Bot className="h-4 w-4" />, MODULES.ai.label, MODULES.ai.phase)}
 

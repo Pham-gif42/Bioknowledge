@@ -11,7 +11,7 @@ import { AutoSaveText, ItemCollections } from '../shared';
 import { Later } from './ArticleView';
 import { TagRow } from '../pages/TagRow';
 import { LinkedItems } from '../journal/LinkedItems';
-import { HighlightsPanel, KeywordsPanel } from '../knowledge/KnowledgeSettings';
+import { KeywordsPanel } from '../knowledge/KnowledgeSettings';
 import { AskAiButton } from '../ai/AiActions';
 import { fileIcon } from './LibraryView';
 import { useAction, useFile } from '@/lib/hooks';
@@ -90,9 +90,6 @@ export function FileView({ id, initialPage }: { id: string; initialPage: number 
             </Card>
             <Card title="Keywords">
               <KeywordsPanel itemId={file.id} itemType="file" title={file.title} />
-            </Card>
-            <Card title="Knowledge Highlights">
-              <HighlightsPanel itemId={file.id} itemType="file" title={file.title} />
             </Card>
             <Card title="Related information">
               <LinkedItems itemId={file.id} />

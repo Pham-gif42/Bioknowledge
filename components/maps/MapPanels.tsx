@@ -170,10 +170,9 @@ function DocumentBody({ item, onMap, a }: { item: MapItem; onMap: Set<string>; a
       <Group title="Keywords on the map">
         <KeywordChips itemId={item.id} />
       </Group>
+      {hls.length > 0 && (
       <Group title={`Knowledge Highlights (${hls.length})`}>
-        {!hls.length ? (
-          <p className="text-xs text-muted">None yet.</p>
-        ) : (
+        {(
           <>
             <ul className="space-y-1">
               {hls.map((h) => (
@@ -198,6 +197,7 @@ function DocumentBody({ item, onMap, a }: { item: MapItem; onMap: Set<string>; a
           </>
         )}
       </Group>
+      )}
       <Group title="Preview">{isPending ? <Spinner /> : preview ? <p className="whitespace-pre-line text-muted">{preview}</p> : <p className="text-muted">No preview.</p>}</Group>
     </>
   );

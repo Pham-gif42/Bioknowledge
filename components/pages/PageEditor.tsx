@@ -23,12 +23,13 @@ import {
   Quote,
   Redo2,
   Strikethrough,
-  Sparkles,
+  KeyRound,
   Undo2,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import * as api from '@/lib/api';
-import { openHighlightDialog, promptText, setSaveState, toast } from '@/lib/store';
+import { promptText, setSaveState, toast } from '@/lib/store';
+import * as kn from '@/lib/knowledge';
 import { cn, safeUrl } from '@/lib/utils';
 import type { ContentBlock } from '@/lib/types';
 
@@ -253,12 +254,18 @@ function Toolbar({ editor, pageId }: { editor: Editor; pageId: string }) {
       {btn('Code block', <CodeSquare className="h-4 w-4" />, () => c().toggleCodeBlock().run(), editor.isActive('codeBlock'))}
       {btn('Divider', <Minus className="h-4 w-4" />, () => c().setHorizontalRule().run())}
       {sep('s2b')}
-      {btn('Save the selected text as a Knowledge Highlight', <Sparkles className="h-4 w-4 text-accent" />, () => {
+      {btn('Save the selected word as a keyword of this page', <KeyRound className="h-4 w-4 text-accent" />, async () => {
         const { from, to } = editor.state.selection;
-        const text = editor.state.doc.textBetween(from, to, '\n').trim();
-        if (!text) return toast('Select some text first, then tap ✨.');
-        const title = qc.getQueryData<{ title?: string } | null>(['page', pageId])?.title;
-        openHighlightDialog({ sourceId: pageId, sourceTitle: title, sourceType: 'page', content: text });
+        const word = editor.state.doc.textBetween(from, to, ' ').replace(/\s+/g, ' ').trim();
+        if (!word) return toast('Select a word first, then tap 🔑.');
+        if (word.length > 60) return toast('Select just a word or short term to save it as a keyword.', 'error');
+        try {
+          await kn.addItemKeyword(pageId, word, 'manual');
+          await qc.invalidateQueries({ queryKey: ['item-keywords', pageId] });
+          toast(`Keyword “${word}” saved — see Keywords in the ⓘ panel.`);
+        } catch (e) {
+          toast(e instanceof Error ? e.message : String(e), 'error');
+        }
       })}
       {sep('s3')}
       {btn('Undo', <Undo2 className="h-4 w-4" />, () => c().undo().run(), false, !editor.can().undo())}

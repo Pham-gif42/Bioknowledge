@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { Bot, Link2, Network, Plus, Quote, X } from 'lucide-react';
 import { IconButton, PhaseBadge } from '../ui';
 import { LinkedItems } from '../journal/LinkedItems';
-import { HighlightsPanel, KeywordsPanel } from '../knowledge/KnowledgeSettings';
+import { KeywordsPanel } from '../knowledge/KnowledgeSettings';
 import { AskAiButton } from '../ai/AiActions';
 import { useAction } from '@/lib/hooks';
 import * as api from '@/lib/api';
@@ -94,10 +94,6 @@ export function PageInfoPanel({ page, memberships, onClose }: { page: PageRow; m
 
       <Section title="Keywords">
         <KeywordsPanel itemId={page.id} itemType="page" title={page.title} />
-      </Section>
-
-      <Section title="Knowledge Highlights">
-        <HighlightsPanel itemId={page.id} itemType="page" title={page.title} />
       </Section>
 
       <Section title="Related information">

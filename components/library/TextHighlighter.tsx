@@ -6,10 +6,11 @@
  * words, so they can be found again even if the text is edited later.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Bot, FilePlus2, Sparkles, StickyNote, Trash2, X } from 'lucide-react';
+import { Bot, FilePlus2, KeyRound, StickyNote, Trash2, X } from 'lucide-react';
 import { useAction, useArticleAnnotations } from '@/lib/hooks';
 import * as docs from '@/lib/docs';
-import { openAskAi, openHighlightDialog, pickItem, promptText, toast } from '@/lib/store';
+import { openAskAi, pickItem, promptText, toast } from '@/lib/store';
+import * as kn from '@/lib/knowledge';
 import { cn, errorMessage } from '@/lib/utils';
 import type { Annotation } from '@/lib/types';
 
@@ -178,19 +179,17 @@ export function TextHighlighter({
             <button
               type="button"
               className={cn(btn, 'font-medium text-accent')}
-              title="Save as a Knowledge Highlight (title, notes, keywords)"
+              title="Save the selected word as a keyword of this article"
               onClick={async () => {
-                const s = sel;
+                if (!sel) return;
+                const word = sel.quote.replace(/\s+/g, ' ').trim();
                 clear();
-                try {
-                  const ann = await docs.addTextAnnotation({ article_id: articleId, text_field: field, text_start: s.start, text_end: s.end, quote: s.quote, color: HIGHLIGHT_COLORS[0] });
-                  openHighlightDialog({ sourceId: articleId, sourceTitle: articleTitle, sourceType: 'article', content: s.quote, location: field === 'abstract' ? 'Abstract' : field, anchor: { article_id: articleId, field, start: s.start, end: s.end }, annotationId: ann.id });
-                } catch (e) {
-                  toast(errorMessage(e), 'error');
-                }
+                if (word.length > 60) return toast('Select just a word or short term to save it as a keyword.', 'error');
+                if (await act(() => kn.addItemKeyword(articleId, word, 'manual')))
+                  toast(`Keyword “${word}” saved — switch on “Show on map” in Keywords if you want it on the map.`);
               }}
             >
-              <Sparkles className="h-3.5 w-3.5" /> Knowledge
+              <KeyRound className="h-3.5 w-3.5" /> Keyword
             </button>
             <button
               type="button"
