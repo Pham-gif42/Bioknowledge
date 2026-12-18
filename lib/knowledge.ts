@@ -129,7 +129,8 @@ export async function keywordsForItems(ids: string[]): Promise<ItemKeyword[]> {
 
 export async function addItemKeyword(itemId: string, name: string, source: 'manual' | 'suggested' = 'manual') {
   const keywordId = await ensureKeyword(name);
-  const r = await sb().from('item_keywords').upsert({ item_id: itemId, keyword_id: keywordId, source }, { onConflict: 'item_id,keyword_id', ignoreDuplicates: true });
+  // New keywords are not on maps until you choose them (🗺).
+  const r = await sb().from('item_keywords').upsert({ item_id: itemId, keyword_id: keywordId, source, show_on_map: false }, { onConflict: 'item_id,keyword_id', ignoreDuplicates: true });
   if (r.error) throw new Error(r.error.message);
   dictCache = null;
   await dropSuggestion(itemId, normTerm(name));

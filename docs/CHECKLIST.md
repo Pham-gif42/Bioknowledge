@@ -237,4 +237,11 @@ Test (after running migration 0008):
 7. Pin a node → ✨ wand → pinned node stays, nothing overlaps. Hide a node → “Hidden” button → Show.
 8. ⋯ → Map contents → Dynamic → choose keyword rAAV → items with rAAV appear; add rAAV to another item → reopen the map → it appears.
 
+### Update: keywords separate from highlights, chosen for maps
+- [x] Every item shows two separate panels: **Keywords** and **Knowledge Highlights**
+- [x] New keywords are *not* on maps until you choose them (tap the dot → 🗺); “Choose all”
+- [x] “Add to a knowledge map…” puts the item and its chosen keywords on a map you pick; items sharing a keyword meet at the same keyword node
+- [x] Maps show every chosen keyword (no longer only keywords shared by 2+ items); the threshold is still available in Filters
+- [x] In the map, a document’s panel lets you choose/unchoose its keywords directly
+
 ## Phase 6 — Advanced functionality ☐

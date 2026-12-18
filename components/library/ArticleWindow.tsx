@@ -19,7 +19,7 @@ import { TagRow } from '../pages/TagRow';
 import { LinkedItems } from '../journal/LinkedItems';
 import { ArticleAiSummary, AskAiButton } from '../ai/AiActions';
 import { TextHighlighter, HighlightActions, placeHighlights } from './TextHighlighter';
-import { KnowledgeSettings } from '../knowledge/KnowledgeSettings';
+import { HighlightsPanel, KeywordsPanel } from '../knowledge/KnowledgeSettings';
 import { useAction, useAnnotations, useArticle, useArticleAnnotations, useFile } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import * as docs from '@/lib/docs';
@@ -340,8 +340,11 @@ function FullNotes({ a }: { a: Article }) {
         <Block title="Collections">
           <ItemCollections itemId={a.id} title={a.title} itemType="article" />
         </Block>
-        <Block title="Keywords & highlights">
-          <KnowledgeSettings itemId={a.id} itemType="article" title={a.title} />
+        <Block title="Keywords">
+          <KeywordsPanel itemId={a.id} itemType="article" title={a.title} />
+        </Block>
+        <Block title="Knowledge Highlights">
+          <HighlightsPanel itemId={a.id} itemType="article" title={a.title} />
         </Block>
         <Block title="Related information">
           <LinkedItems itemId={a.id} />

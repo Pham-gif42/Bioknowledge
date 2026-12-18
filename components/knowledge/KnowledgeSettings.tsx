@@ -7,32 +7,27 @@
  * the item appears on maps. Works without any AI key.
  */
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Eye, EyeOff, Pencil, RefreshCw, Sparkles, Star, X } from 'lucide-react';
+import { Check, Map as MapIcon, Pencil, RefreshCw, Sparkles, Star, X } from 'lucide-react';
 import { Button, Input, Spinner } from '../ui';
 import { useAction, useHighlights, useItemKeywords, useKeywords, useMapHidden } from '@/lib/hooks';
 import * as kn from '@/lib/knowledge';
 import * as maps from '@/lib/maps';
 import { grabSelection } from '@/lib/selection';
-import { openHighlightDialog, promptText, toast } from '@/lib/store';
+import { confirmAction, openHighlightDialog, pickItem, promptText, toast } from '@/lib/store';
 import { HIGHLIGHT_KINDS, ITEM_ICON } from '@/lib/constants';
 import { cn, errorMessage } from '@/lib/utils';
 import type { ItemType, KeywordSuggestion } from '@/lib/types';
 import { itemHref } from '../journal/LinkedItems';
 
-export function KnowledgeSettings({
-  itemId,
-  itemType,
-  title,
-  highlights = true,
-}: {
-  itemId: string;
-  itemType: ItemType;
-  title: string;
-  /** Show the “Knowledge Highlights from this item” list. */
-  highlights?: boolean;
-}) {
+/**
+ * Keywords of one item — separate from its Knowledge Highlights. Choose
+ * which keywords go on knowledge maps (🗺) and add them to a map.
+ */
+export function KeywordsPanel({ itemId, itemType, title }: { itemId: string; itemType: ItemType; title: string }) {
+  const router = useRouter();
   const act = useAction();
   const qc = useQueryClient();
   const { data: kws = [], error: kwError } = useItemKeywords(itemId);
@@ -68,7 +63,7 @@ export function KnowledgeSettings({
   if (migrationMissing)
     return (
       <p className="rounded-lg border border-dashed border-line p-2.5 text-xs text-muted">
-        Keywords and Knowledge Highlights need a one-time database update: run <code>supabase/migrations/0008_keywords_highlights_maps.sql</code> in the Supabase SQL Editor.
+        Keywords need a one-time database update: run <code>supabase/migrations/0008_keywords_highlights_maps.sql</code> in the Supabase SQL Editor.
       </p>
     );
 
@@ -78,27 +73,40 @@ export function KnowledgeSettings({
     await act(() => kn.addItemKeyword(itemId, name, 'manual'));
   };
   const suggestions: KeywordSuggestion[] = sug.data?.suggestions ?? [];
+  const chosen = kws.filter((k) => k.show_on_map);
 
   return (
     <div className="space-y-4 text-sm">
       {/* Keywords */}
       <div>
-        <Label>Keywords</Label>
-        {kws.length === 0 && <p className="mb-1.5 text-xs text-muted">No keywords yet. Add your own or accept a suggestion below.</p>}
+        {kws.length === 0 && <p className="mb-1.5 text-xs text-muted">No keywords yet. Type your own below, or accept a suggestion.</p>}
         <div className="flex flex-wrap gap-1.5">
           {kws.map((k) => (
-            <span key={k.id} className={cn('inline-flex items-center gap-0.5 rounded-full border py-0.5 pl-2.5 pr-1 text-xs', k.important ? 'border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200' : 'border-line bg-surface text-ink', !k.show_on_map && 'opacity-60')}>
-              <Link href={`/keywords?k=${k.keyword_id}`} className="mr-0.5 hover:underline" title="Open keyword">
-                <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: k.color }} />
+            <span
+              key={k.id}
+              className={cn(
+                'inline-flex items-center gap-0.5 rounded-full border py-0.5 pl-1 pr-1 text-xs',
+                k.show_on_map ? 'border-accent bg-accent-soft text-ink' : 'border-line bg-surface text-ink',
+                k.important && 'ring-1 ring-amber-400',
+              )}
+            >
+              <button
+                type="button"
+                className={cn('inline-flex items-center gap-1 rounded-full px-1.5 py-0.5', k.show_on_map ? 'text-accent' : 'text-muted hover:text-ink')}
+                title={k.show_on_map ? 'Chosen for knowledge maps — tap to unchoose' : 'Tap to choose this keyword for knowledge maps'}
+                aria-pressed={k.show_on_map}
+                aria-label={k.show_on_map ? `${k.name} is chosen for maps` : `Choose ${k.name} for maps`}
+                onClick={() => act(() => kn.updateItemKeyword(k.id, { show_on_map: !k.show_on_map }))}
+              >
+                {k.show_on_map ? <MapIcon className="h-3 w-3" /> : <span className="h-2 w-2 rounded-full" style={{ background: k.color }} />}
+              </button>
+              <Link href={`/keywords?k=${k.keyword_id}`} className="mr-0.5 font-medium hover:underline" title="Open keyword (rename, synonyms)">
                 {k.name}
               </Link>
               <button type="button" className="rounded-full p-1 hover:bg-surface-2" title={k.important ? 'Important — tap to unmark' : 'Mark as important'} aria-label={k.important ? `Unmark ${k.name} as important` : `Mark ${k.name} as important`} onClick={() => act(() => kn.updateItemKeyword(k.id, { important: !k.important }))}>
-                <Star className={cn('h-3 w-3', k.important && 'fill-current text-amber-500')} />
+                <Star className={cn('h-3 w-3', k.important ? 'fill-current text-amber-500' : 'text-muted')} />
               </button>
-              <button type="button" className="rounded-full p-1 hover:bg-surface-2" title={k.show_on_map ? 'Shown on maps — tap to hide' : 'Hidden on maps — tap to show'} aria-label={k.show_on_map ? `Hide ${k.name} on maps` : `Show ${k.name} on maps`} onClick={() => act(() => kn.updateItemKeyword(k.id, { show_on_map: !k.show_on_map }))}>
-                {k.show_on_map ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-              </button>
-              <button type="button" className="rounded-full p-1 hover:bg-surface-2" aria-label={`Remove ${k.name}`} title="Remove from this item" onClick={() => act(() => kn.removeItemKeyword(k.id))}>
+              <button type="button" className="rounded-full p-1 text-muted hover:bg-surface-2 hover:text-ink" aria-label={`Remove ${k.name}`} title="Remove from this item" onClick={() => act(() => kn.removeItemKeyword(k.id))}>
                 <X className="h-3 w-3" />
               </button>
             </span>
@@ -128,7 +136,37 @@ export function KnowledgeSettings({
             Add
           </Button>
         </div>
-        <p className="mt-1 text-[11px] text-muted">★ important · 👁 shown on maps. Synonyms and renaming are on the Keywords page.</p>
+        <p className="mt-1 text-[11px] text-muted">Tap the dot to choose a keyword for maps (🗺) · ★ important · tap the name to rename or add synonyms.</p>
+
+        {kws.length > 0 && (
+          <div className="mt-2 rounded-lg border border-line bg-surface-2/50 p-2">
+            <div className="flex items-center gap-2">
+              <span className="flex-1 text-xs text-muted">
+                {chosen.length ? `${chosen.length} keyword${chosen.length === 1 ? '' : 's'} chosen for maps` : 'No keywords chosen for maps yet'}
+              </span>
+              {chosen.length < kws.length && (
+                <button type="button" className="text-xs text-accent hover:underline" onClick={() => act(async () => { for (const k of kws.filter((x) => !x.show_on_map)) await kn.updateItemKeyword(k.id, { show_on_map: true }); })}>
+                  Choose all
+                </button>
+              )}
+            </div>
+            <Button
+              size="sm"
+              variant="primary"
+              className="mt-1.5 w-full"
+              disabled={!chosen.length}
+              onClick={async () => {
+                const target = await pickItem({ title: 'Add this item and its chosen keywords to which map?', types: ['map'] });
+                if (!target) return;
+                const ok = await act(() => maps.addItemWithKeywords(target.id, itemId, chosen.map((k) => k.keyword_id)));
+                if (ok && (await confirmAction({ title: `Added to “${target.title}”`, message: `“${title}” and ${chosen.length} keyword${chosen.length === 1 ? '' : 's'} (${chosen.map((k) => k.name).join(', ')}) are on the map. Other items with the same keywords on that map connect to the same keyword nodes.`, confirm: 'Open the map' })))
+                  router.push(`/maps/${target.id}`);
+              }}
+            >
+              <MapIcon className="h-4 w-4" /> Add to a knowledge map…
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Suggestions */}
@@ -177,7 +215,6 @@ export function KnowledgeSettings({
         )}
       </div>
 
-      {highlights && <ItemHighlights itemId={itemId} itemType={itemType} title={title} />}
       <ConnectionSuggestionsFor itemId={itemId} />
       <MapVisibility itemId={itemId} />
     </div>
@@ -188,14 +225,14 @@ function Label({ children }: { children: ReactNode }) {
   return <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">{children}</p>;
 }
 
-function ItemHighlights({ itemId, itemType, title }: { itemId: string; itemType: ItemType; title: string }) {
+/** Knowledge Highlights taken from one item — separate from its keywords. */
+export function HighlightsPanel({ itemId, itemType, title }: { itemId: string; itemType: ItemType; title: string }) {
   const { data = [] } = useHighlights(itemId);
   const sel = useRef('');
   return (
     <div>
       <div className="flex items-center gap-2">
-        <Label>Knowledge Highlights</Label>
-        <span className="flex-1" />
+        <span className="flex-1 text-xs text-muted">{data.length ? `${data.length} saved` : ''}</span>
         <button
           type="button"
           className="mb-1.5 inline-flex items-center gap-1 text-xs text-accent hover:underline"

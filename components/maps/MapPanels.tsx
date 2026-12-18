@@ -133,17 +133,28 @@ export function NodeDetails({ node, item, onMap, a }: { node: GNode; item: MapIt
 }
 
 function KeywordChips({ itemId }: { itemId: string }) {
+  const act = useAction();
   const { data = [] } = useQuery({ queryKey: ['item-keywords', itemId], queryFn: () => kn.itemKeywords(itemId), retry: false });
-  if (!data.length) return <p className="text-xs text-muted">No keywords yet.</p>;
+  if (!data.length) return <p className="text-xs text-muted">No keywords yet — add them in the item’s Keywords panel.</p>;
   return (
-    <div className="flex flex-wrap gap-1">
-      {data.map((k) => (
-        <Link key={k.id} href={`/keywords?k=${k.keyword_id}`} className={cn('rounded-full border px-2 py-0.5 text-xs', k.important ? 'border-amber-400 text-amber-700 dark:text-amber-300' : 'border-line text-ink', !k.show_on_map && 'opacity-50')}>
-          {k.important && '★ '}
-          {k.name}
-        </Link>
-      ))}
-    </div>
+    <>
+      <div className="flex flex-wrap gap-1">
+        {data.map((k) => (
+          <button
+            key={k.id}
+            type="button"
+            aria-pressed={k.show_on_map}
+            title={k.show_on_map ? 'On the map — tap to take this keyword off' : 'Tap to show this keyword on the map'}
+            onClick={() => act(() => kn.updateItemKeyword(k.id, { show_on_map: !k.show_on_map }))}
+            className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs', k.show_on_map ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-ink', k.important && 'ring-1 ring-amber-400')}
+          >
+            {k.show_on_map ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+            {k.name}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1 text-[11px] text-muted">Highlighted keywords are shown on maps. Tap to choose or unchoose.</p>
+    </>
   );
 }
 
@@ -156,7 +167,7 @@ function DocumentBody({ item, onMap, a }: { item: MapItem; onMap: Set<string>; a
       <Link href={itemHref(item.item_type, item.id)} className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-accent hover:bg-surface-2">
         Open original <ExternalLink className="h-3.5 w-3.5" />
       </Link>
-      <Group title="Keywords">
+      <Group title="Keywords on the map">
         <KeywordChips itemId={item.id} />
       </Group>
       <Group title={`Knowledge Highlights (${hls.length})`}>
@@ -510,11 +521,11 @@ export function FiltersPanel({
         <div className="flex flex-wrap gap-1">
           {[1, 2, 3].map((n) => (
             <button key={n} type="button" className={chip(keywordMin === n)} onClick={() => onKeywordMin(n)}>
-              {n === 1 ? 'All keywords' : `Shared by ${n}+ items`}
+              {n === 1 ? 'All chosen keywords' : `Shared by ${n}+ items`}
             </button>
           ))}
         </div>
-        <p className="mt-1 text-[11px] text-muted">Keywords marked ★ important always show.</p>
+        <p className="mt-1 text-[11px] text-muted">Only keywords you chose for maps (🗺) appear. ★ important ones always show.</p>
       </Group>
       <Group title="Only items with keyword">
         <Input value={kq} onChange={(e) => setKq(e.target.value)} placeholder="Find keyword" className="mb-1.5 h-8 text-xs" />

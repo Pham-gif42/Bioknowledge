@@ -186,7 +186,7 @@ function Editor({ map }: { map: KnowledgeMap }) {
   const showLabels = settings.showLabels ?? true;
   const showSuggested = settings.showSuggested ?? true;
   const contentMode: MapContentMode = settings.contentMode ?? 'combined';
-  const keywordMin = settings.keywordMin ?? 2;
+  const keywordMin = settings.keywordMin ?? 1;
   const isDynamic = settings.mode === 'dynamic';
 
   const itemIds = useMemo(() => mapNodes.filter((n) => n.item_id).map((n) => n.item_id!), [mapNodes]);

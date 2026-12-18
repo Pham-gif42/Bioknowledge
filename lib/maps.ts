@@ -331,3 +331,27 @@ export async function itemPreview(id: string, type: ItemType): Promise<string> {
       return '';
   }
 }
+
+/**
+ * Put an item and the keywords you chose on a map: the item node, one node
+ * per keyword (shared with other items on that map), and mark those keywords
+ * as “chosen for maps” on the item so the lines appear.
+ */
+export async function addItemWithKeywords(mapId: string, itemId: string, keywordIds: string[]) {
+  const rows = await listNodes(mapId);
+  const existing = rows.find((r) => r.item_id === itemId);
+  const maxX = rows.length ? Math.max(...rows.map((r) => r.x)) + 320 : 0;
+  const base = existing ? { x: existing.x, y: existing.y } : { x: maxX, y: 0 };
+  if (existing?.hidden) must(await sb().from('map_nodes').update({ hidden: false }).eq('id', existing.id));
+  if (!existing) await addNodes(mapId, [{ id: itemId, x: base.x, y: base.y }]);
+  if (keywordIds.length) {
+    must(await sb().from('item_keywords').update({ show_on_map: true }).eq('item_id', itemId).in('keyword_id', keywordIds));
+    const kwRows = rows.filter((r) => r.keyword_id && keywordIds.includes(r.keyword_id) && r.hidden);
+    if (kwRows.length) must(await sb().from('map_nodes').update({ hidden: false }).in('id', kwRows.map((r) => r.id)));
+    await addKeywordNodes(
+      mapId,
+      keywordIds.map((k, i) => ({ keywordId: k, x: base.x - 60 + (i % 3) * 170, y: base.y - 140 - Math.floor(i / 3) * 70 })),
+      'manual',
+    );
+  }
+}

@@ -9,7 +9,7 @@ import { AutoSaveText, ItemCollections } from '../shared';
 import { TitleField } from '../journal/WorkEntryView';
 import { LinkedItems, itemHref } from '../journal/LinkedItems';
 import { AskAiButton } from '../ai/AiActions';
-import { KnowledgeSettings } from './KnowledgeSettings';
+import { KeywordsPanel } from './KnowledgeSettings';
 import { useAction, useHighlight } from '@/lib/hooks';
 import * as api from '@/lib/api';
 import * as kn from '@/lib/knowledge';
@@ -133,8 +133,8 @@ export function HighlightView({ id }: { id: string }) {
         </div>
 
         <aside className="space-y-5">
-          <Card title="Keywords & map">
-            <KnowledgeSettings itemId={h.id} itemType="highlight" title={h.title} highlights={false} />
+          <Card title="Keywords">
+            <KeywordsPanel itemId={h.id} itemType="highlight" title={h.title} />
           </Card>
           <Card title="Collections">
             <ItemCollections itemId={h.id} title={h.title} itemType="highlight" />
