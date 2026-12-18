@@ -30,6 +30,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as api from '@/lib/api';
 import { promptText, setSaveState, toast } from '@/lib/store';
 import * as kn from '@/lib/knowledge';
+import { findContext } from '@/lib/keywords/context';
 import { cn, safeUrl } from '@/lib/utils';
 import type { ContentBlock } from '@/lib/types';
 
@@ -260,7 +261,8 @@ function Toolbar({ editor, pageId }: { editor: Editor; pageId: string }) {
         if (!word) return toast('Select a word first, then tap 🔑.');
         if (word.length > 60) return toast('Select just a word or short term to save it as a keyword.', 'error');
         try {
-          await kn.addItemKeyword(pageId, word, 'manual');
+          const block = editor.state.selection.$from.parent.textContent;
+          await kn.addItemKeyword(pageId, word, 'manual', { context: findContext(block, word)?.context ?? block.slice(0, 300) });
           await qc.invalidateQueries({ queryKey: ['item-keywords', pageId] });
           toast(`Keyword “${word}” saved — see Keywords in the ⓘ panel.`);
         } catch (e) {

@@ -11,6 +11,7 @@ import { useAction, useArticleAnnotations } from '@/lib/hooks';
 import * as docs from '@/lib/docs';
 import { openAskAi, pickItem, promptText, toast } from '@/lib/store';
 import * as kn from '@/lib/knowledge';
+import { sentenceAround } from '@/lib/keywords/context';
 import { cn, errorMessage } from '@/lib/utils';
 import type { Annotation } from '@/lib/types';
 
@@ -185,7 +186,8 @@ export function TextHighlighter({
                 const word = sel.quote.replace(/\s+/g, ' ').trim();
                 clear();
                 if (word.length > 60) return toast('Select just a word or short term to save it as a keyword.', 'error');
-                if (await act(() => kn.addItemKeyword(articleId, word, 'manual')))
+                const where = { context: sentenceAround(text, sel.start, sel.end - sel.start), page_number: null, anchor: {} };
+                if (await act(() => kn.addItemKeyword(articleId, word, 'manual', where)))
                   toast(`Keyword “${word}” saved — switch on “Show on map” in Keywords if you want it on the map.`);
               }}
             >

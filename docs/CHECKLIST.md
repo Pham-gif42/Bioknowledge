@@ -250,4 +250,11 @@ Test (after running migration 0008):
 - [x] If the document is on no map yet, switching on asks which map once, then adds the document and keyword
 - [x] Knowledge Highlights removed from the reading flow and sidebar (data kept; still reachable at /highlights)
 
+### Update: keywords remember their original place; easy deleting
+- [x] Migration 0009: `item_keywords.context`, `page_number`, `anchor` (file to open)
+- [x] Saving from a selection keeps that exact sentence (PDF: page too); typed or suggested keywords find their first appearance automatically (`lib/keywords/context.ts`, tested); older keywords are filled in when the panel opens
+- [x] Keywords panel shows each keyword’s sentence with the word in bold → tap opens the PDF at that page with the word marked
+- [x] Map: keyword lines and keyword panels show the sentence and “Open at page N”
+- [x] Delete one keyword (bin icon) or several (“Select to delete” → tick → Delete)
+
 ## Phase 6 — Advanced functionality ☐

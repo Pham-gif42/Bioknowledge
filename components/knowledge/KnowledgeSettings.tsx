@@ -8,13 +8,13 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, RefreshCw, Sparkles, X } from 'lucide-react';
+import { Plus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
 import { Button, Input, Spinner } from '../ui';
 import { useAction, useHighlights, useItemKeywords, useKeywords } from '@/lib/hooks';
 import * as kn from '@/lib/knowledge';
 import * as maps from '@/lib/maps';
 import { grabSelection } from '@/lib/selection';
-import { openHighlightDialog, pickItem, toast } from '@/lib/store';
+import { confirmAction, openHighlightDialog, pickItem, toast } from '@/lib/store';
 import { HIGHLIGHT_KINDS } from '@/lib/constants';
 import { cn, errorMessage } from '@/lib/utils';
 import type { ItemKeyword, ItemType } from '@/lib/types';
@@ -29,7 +29,21 @@ export function KeywordsPanel({ itemId, itemType }: { itemId: string; itemType: 
   const [scanning, setScanning] = useState(false);
   const [input, setInput] = useState('');
   const [showSug, setShowSug] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
   const auto = useRef(false);
+  const filled = useRef(false);
+
+  // Older keywords: look up where they appear in the text, once.
+  useEffect(() => {
+    if (filled.current || !kws.length || !kws.some((k) => k.context === '')) return;
+    filled.current = true;
+    kn.fillMissingContext(itemId, kws)
+      .then((changed) => {
+        if (changed) qc.invalidateQueries({ queryKey: ['item-keywords', itemId] });
+      })
+      .catch(() => {});
+  }, [kws, itemId, qc]);
 
   const migrationMissing = kwError && /item_keywords|keywords|schema cache|does not exist/i.test(errorMessage(kwError));
 
@@ -82,28 +96,85 @@ export function KeywordsPanel({ itemId, itemType }: { itemId: string; itemType: 
       {kws.length === 0 ? (
         <p className="text-xs text-muted">No keywords yet. Select a word in the text and tap 🔑 Keyword, or type one below.</p>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line">
-          {kws.map((k) => (
-            <li key={k.id} className="flex items-center gap-2 px-2.5 py-1.5">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: k.color }} />
-              <Link href={`/keywords?k=${k.keyword_id}`} className="min-w-0 flex-1 truncate font-medium text-ink hover:underline" title="Open keyword">
-                {k.name}
-              </Link>
-              <Switch on={k.show_on_map} label={`Show ${k.name} on map`} onChange={() => toggleMap(k)} />
-              <button type="button" className="rounded p-1 text-muted hover:bg-surface-2 hover:text-ink" aria-label={`Remove ${k.name}`} title="Remove keyword" onClick={() => act(() => kn.removeItemKeyword(k.id))}>
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {kws.length > 0 && (
-        <p className="-mt-1 text-right text-[11px] text-muted">
-          Switch on = show on map
+        <>
+          <div className="flex items-center gap-2 text-xs">
+            {selecting ? (
+              <>
+                <button type="button" className="text-accent hover:underline" onClick={() => setPicked(picked.length === kws.length ? [] : kws.map((k) => k.id))}>
+                  {picked.length === kws.length ? 'Select none' : 'Select all'}
+                </button>
+                <span className="flex-1 text-muted">{picked.length} selected</span>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={!picked.length}
+                  onClick={async () => {
+                    const names = kws.filter((k) => picked.includes(k.id)).map((k) => k.name);
+                    if (!(await confirmAction({ title: `Delete ${names.length} keyword${names.length === 1 ? '' : 's'} from this document?`, message: `${names.join(', ')} will be removed from this document (and from maps through it). The document and the keywords on other documents stay.`, confirm: 'Delete', danger: true }))) return;
+                    if (await act(() => kn.removeItemKeywords(picked), 'Deleted')) {
+                      setPicked([]);
+                      setSelecting(false);
+                    }
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Delete
+                </Button>
+                <button type="button" className="text-muted hover:text-ink" onClick={() => { setSelecting(false); setPicked([]); }}>
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="flex-1 text-muted">
+                  {kws.length} keyword{kws.length === 1 ? '' : 's'} · switch on = show on map
+                </span>
+                {kws.length > 1 && (
+                  <button type="button" className="text-accent hover:underline" onClick={() => setSelecting(true)}>
+                    Select to delete
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+          <ul className="divide-y divide-line rounded-lg border border-line">
+            {kws.map((k) => {
+              const href = kn.keywordHref(k, itemType, itemId);
+              const isPicked = picked.includes(k.id);
+              return (
+                <li key={k.id} className={cn('px-2.5 py-2', isPicked && 'bg-danger/5')}>
+                  <div className="flex items-center gap-2">
+                    {selecting ? (
+                      <input type="checkbox" className="h-4 w-4 accent-[var(--danger)]" checked={isPicked} onChange={() => setPicked(isPicked ? picked.filter((x) => x !== k.id) : [...picked, k.id])} aria-label={`Select ${k.name}`} />
+                    ) : (
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: k.color }} />
+                    )}
+                    <Link href={`/keywords?k=${k.keyword_id}`} className="min-w-0 flex-1 truncate font-medium text-ink hover:underline" title="Open keyword">
+                      {k.name}
+                    </Link>
+                    {!selecting && (
+                      <>
+                        <Switch on={k.show_on_map} label={`Show ${k.name} on map`} onChange={() => toggleMap(k)} />
+                        <button type="button" className="rounded p-1 text-muted hover:bg-surface-2 hover:text-danger" aria-label={`Delete ${k.name}`} title="Delete this keyword from the document" onClick={() => act(() => kn.removeItemKeyword(k.id), `Deleted “${k.name}”`)}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  {k.context ? (
+                    <Link href={href} className="mt-1 block rounded-md bg-surface-2/60 px-2 py-1 text-[12px] leading-snug text-muted hover:text-ink" title="Open the original place">
+                      <Mark text={k.context} term={k.name} />
+                      {k.page_number ? <span className="ml-1 whitespace-nowrap text-accent">· p. {k.page_number} ↗</span> : <span className="ml-1 text-accent">↗</span>}
+                    </Link>
+                  ) : k.context === '' ? (
+                    <p className="mt-1 text-[11px] text-muted">Not found in the text (typed by you).</p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
           {onMaps.data?.length ? (
-            <>
-              {' '}
-              (
+            <p className="-mt-1 text-right text-[11px] text-muted">
+              On map:{' '}
               {onMaps.data.map((m, i) => (
                 <span key={m.id}>
                   {i > 0 && ', '}
@@ -112,10 +183,9 @@ export function KeywordsPanel({ itemId, itemType }: { itemId: string; itemType: 
                   </Link>
                 </span>
               ))}
-              )
-            </>
+            </p>
           ) : null}
-        </p>
+        </>
       )}
 
       <div className="flex gap-1.5">
@@ -179,6 +249,19 @@ export function KeywordsPanel({ itemId, itemType }: { itemId: string; itemType: 
         )}
       </div>
     </div>
+  );
+}
+
+/** The sentence with the keyword in bold. */
+function Mark({ text, term }: { text: string; term: string }) {
+  const i = text.toLowerCase().indexOf(term.toLowerCase());
+  if (i < 0) return <>“{text}”</>;
+  return (
+    <>
+      “{text.slice(0, i)}
+      <b className="font-semibold text-ink">{text.slice(i, i + term.length)}</b>
+      {text.slice(i + term.length)}”
+    </>
   );
 }
 

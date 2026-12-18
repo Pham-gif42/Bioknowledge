@@ -448,6 +448,10 @@ export interface ItemKeyword {
   source: 'manual' | 'suggested';
   important: boolean;
   show_on_map: boolean;
+  /** Where the keyword comes from in the item (sentence, PDF page, file). */
+  context?: string;
+  page_number?: number | null;
+  anchor?: { file_id?: string } & Record<string, unknown>;
 }
 
 export interface KeywordSuggestion {

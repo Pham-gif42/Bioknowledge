@@ -33,6 +33,7 @@ A connected workspace for scientific research, daily work and continuous learnin
    - `0006_phase5_ai.sql` (enables pgvector for semantic search)
    - `0007_article_highlights.sql` (highlights and notes on an article's abstract)
    - `0008_keywords_highlights_maps.sql` (keywords, Knowledge Highlights, keyword-based maps)
+   - `0009_keyword_context.sql` (each keyword remembers its sentence and page)
    Each file is safe to run again.
 3. **Project Settings → API** (or **Connect**). Copy:
    - the **Project URL** → this is `NEXT_PUBLIC_SUPABASE_URL`

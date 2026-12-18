@@ -62,6 +62,9 @@ export interface GEdge {
   mapEdge?: MapEdge;
   keywordId?: string;
   itemIds?: string[];
+  /** For item → keyword lines: the keyword on that item (with its original sentence and page). */
+  ik?: ItemKeyword;
+  itemType?: string;
 }
 
 export interface GraphOutput {
@@ -218,9 +221,11 @@ export function buildGraph(g: GraphInput): GraphOutput {
           color: g.keywords.get(k.keyword_id)?.color ?? NEUTRAL,
           dashed: false,
           width: k.important ? 2.2 : 1,
-          reason: `“${g.keywords.get(k.keyword_id)?.name}” is ${k.important ? 'an important' : 'a'} keyword of “${g.items.get(r.item_id!)?.title}”.`,
+          reason: `“${g.keywords.get(k.keyword_id)?.name}” is ${k.important ? 'an important' : 'a'} keyword you saved on “${g.items.get(r.item_id!)?.title}”${k.page_number ? ` (page ${k.page_number})` : ''}.`,
           keywordId: k.keyword_id,
           itemIds: [r.item_id!],
+          ik: k,
+          itemType: g.items.get(r.item_id!)?.item_type,
         });
       }
 

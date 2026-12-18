@@ -42,6 +42,7 @@ import * as docs from '@/lib/docs';
 import { setupWorker } from '@/lib/pdf';
 import { openAskAi, pickItem, promptText, toast } from '@/lib/store';
 import * as kn from '@/lib/knowledge';
+import { findContext } from '@/lib/keywords/context';
 import { cn, errorMessage } from '@/lib/utils';
 import type { Annotation, FileRow, Rect } from '@/lib/types';
 
@@ -69,6 +70,7 @@ export default function PdfReader({
   notesPanel,
   notesLabel = 'Notes',
   highlightSource,
+  initialQuery = '',
 }: {
   file: FileRow;
   url: string;
@@ -80,6 +82,8 @@ export default function PdfReader({
   notesLabel?: string;
   /** Which item Knowledge Highlights belong to (defaults to this file; the article in the article window). */
   highlightSource?: { id: string; title: string; type: 'file' | 'article' };
+  /** Words to mark on the pages when the reader opens (e.g. a keyword). */
+  initialQuery?: string;
 }) {
   const hlSource = highlightSource ?? { id: file.id, title: file.title, type: 'file' as const };
   const router = useRouter();
@@ -99,8 +103,8 @@ export default function PdfReader({
   const [right, setRight] = useState<'highlights' | 'notes' | 'info' | null>(null);
   const [hasOutline, setHasOutline] = useState<boolean | null>(null);
 
-  const [query, setQuery] = useState('');
-  const [activeQuery, setActiveQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
+  const [activeQuery, setActiveQuery] = useState(initialQuery);
   const [results, setResults] = useState<{ page: number; snippet: string }[] | null>(null);
   const [searching, setSearching] = useState(false);
   const textCache = useRef<Map<number, string>>(new Map());
@@ -498,7 +502,9 @@ export default function PdfReader({
                     withSelection(async (sel) => {
                       const word = sel.quote.replace(/\s+/g, ' ').trim();
                       if (word.length > 60) return toast('Select just a word or short term (up to about 6 words) to save it as a keyword.', 'error');
-                      await kn.addItemKeyword(hlSource.id, word, 'manual');
+                      // Remember the original place: the sentence on this page.
+                      const found = findContext(await pageText(sel.page), word);
+                      await kn.addItemKeyword(hlSource.id, word, 'manual', { context: found?.context ?? sel.quote, page_number: sel.page, anchor: { file_id: file.id } });
                       await refresh();
                       toast(`Keyword “${word}” saved — switch on “Show on map” in Keywords if you want it on the map.`);
                     })

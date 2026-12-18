@@ -23,7 +23,7 @@ import type { FileRow } from '@/lib/types';
 
 const PdfReader = dynamic(() => import('./PdfReader'), { ssr: false, loading: () => <Loading label="Loading the PDF reader…" /> });
 
-export function FileView({ id, initialPage }: { id: string; initialPage: number }) {
+export function FileView({ id, initialPage, initialQuery = '' }: { id: string; initialPage: number; initialQuery?: string }) {
   const { data: file, isPending } = useFile(id);
   const opened = useRef(false);
   useEffect(() => {
@@ -57,7 +57,7 @@ export function FileView({ id, initialPage }: { id: string; initialPage: number 
       ) : !url ? (
         <Loading />
       ) : file.extension === 'pdf' ? (
-        <PdfReader file={file} url={url} initialPage={initialPage} />
+        <PdfReader file={file} url={url} initialPage={initialPage} initialQuery={initialQuery} />
       ) : (
         <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[1fr_300px]">
           <Preview file={file} url={url} />

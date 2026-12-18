@@ -7,6 +7,7 @@
  */
 import { sb } from './supabase/client';
 import { extractKeywords, termCounts, buildCorpus, hashText, normTerm, type Candidate, type Corpus, type DictEntry, type SourceText } from './keywords/extract';
+import { findContext } from './keywords/context';
 import type { ItemType, Keyword, ItemKeyword, KeywordSuggestion, Highlight, HighlightKind, MapItem, ConnectionSuggestion } from './types';
 
 type Result<T> = { data: T | null; error: { message: string } | null };
@@ -111,7 +112,7 @@ type IkRow = Omit<ItemKeyword, 'name' | 'color'> & { keywords: { name: string; c
 const flat = (r: IkRow): ItemKeyword => ({ ...r, name: r.keywords?.name ?? '?', color: r.keywords?.color ?? '#7C6A9E' });
 
 export async function itemKeywords(itemId: string): Promise<ItemKeyword[]> {
-  const rows = must<IkRow[]>(await sb().from('item_keywords').select('id, item_id, keyword_id, source, important, show_on_map, keywords(name, color)').eq('item_id', itemId));
+  const rows = must<IkRow[]>(await sb().from('item_keywords').select('*, keywords(name, color)').eq('item_id', itemId));
   return rows.map(flat).sort((a, b) => Number(b.important) - Number(a.important) || a.name.localeCompare(b.name));
 }
 
@@ -120,20 +121,95 @@ export async function keywordsForItems(ids: string[]): Promise<ItemKeyword[]> {
   const out: ItemKeyword[] = [];
   for (let i = 0; i < ids.length; i += 150) {
     const rows = must<IkRow[]>(
-      await sb().from('item_keywords').select('id, item_id, keyword_id, source, important, show_on_map, keywords(name, color)').in('item_id', ids.slice(i, i + 150)),
+      await sb().from('item_keywords').select('*, keywords(name, color)').in('item_id', ids.slice(i, i + 150)),
     );
     out.push(...rows.map(flat));
   }
   return out;
 }
 
-export async function addItemKeyword(itemId: string, name: string, source: 'manual' | 'suggested' = 'manual') {
+/** Where a keyword was found: the sentence, PDF page and file to open. */
+export interface KeywordWhere {
+  context: string;
+  page_number?: number | null;
+  anchor?: { file_id?: string } & Record<string, unknown>;
+}
+
+const PATHS: Record<string, (id: string) => string> = {
+  article: (id) => `/articles/${id}`,
+  file: (id) => `/files/${id}`,
+  work_entry: (id) => `/journal/${id}`,
+  meeting: (id) => `/meetings/${id}`,
+  capture: (id) => `/inbox?item=${id}`,
+  highlight: (id) => `/highlights/${id}`,
+  map: (id) => `/maps/${id}`,
+};
+
+/** Link that opens the original place of a keyword (PDF page with the word marked, when known). */
+export function keywordHref(k: { name: string; page_number?: number | null; anchor?: { file_id?: string } & Record<string, unknown> }, itemType: string, itemId: string) {
+  const file = typeof k.anchor?.file_id === 'string' ? k.anchor.file_id : itemType === 'file' ? itemId : null;
+  if (file) return `/files/${file}?${k.page_number ? `page=${k.page_number}&` : ''}q=${encodeURIComponent(k.name)}`;
+  return (PATHS[itemType] ?? ((id: string) => `/pages/${id}`))(itemId);
+}
+
+/** Find a keyword in an item's own text (first place it appears). */
+export async function locateKeyword(itemId: string, term: string): Promise<KeywordWhere | null> {
+  const ki = must<{ item_type: ItemType } | null>(await sb().from('knowledge_items').select('item_type').eq('id', itemId).maybeSingle());
+  if (!ki) return null;
+  const src = await itemSourceText(itemId, ki.item_type);
+  const found = findContext(src.body, term) ?? findContext([src.title, ...(src.headings ?? [])].join('\n'), term);
+  if (!found) return null;
+  let file: string | undefined;
+  if (ki.item_type === 'file') file = itemId;
+  else if (ki.item_type === 'article' && found.page_number) {
+    const a = must<{ pdf_file_id: string | null } | null>(await sb().from('articles').select('pdf_file_id').eq('id', itemId).maybeSingle());
+    file = a?.pdf_file_id ?? undefined;
+  }
+  return { context: found.context, page_number: found.page_number, anchor: file ? { file_id: file } : {} };
+}
+
+async function saveWhere(itemId: string, keywordId: string, where: KeywordWhere, onlyIfEmpty: boolean) {
+  try {
+    let q = sb().from('item_keywords').update({ context: where.context.slice(0, 600), page_number: where.page_number ?? null, anchor: where.anchor ?? {} }).eq('item_id', itemId).eq('keyword_id', keywordId);
+    if (onlyIfEmpty) q = q.eq('context', '');
+    await q;
+  } catch {
+    // Before migration 0009 there is nowhere to keep it — the keyword itself is saved.
+  }
+}
+
+/** Fill in the original place for keywords that do not have one yet. */
+export async function fillMissingContext(itemId: string, kws: ItemKeyword[]) {
+  let changed = false;
+  for (const k of kws) {
+    if (k.context || k.context === undefined) continue;
+    const where = await locateKeyword(itemId, k.name).catch(() => null);
+    if (where) {
+      await saveWhere(itemId, k.keyword_id, where, true);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+export async function removeItemKeywords(ids: string[]) {
+  if (!ids.length) return;
+  must(await sb().from('item_keywords').delete().in('id', ids));
+}
+
+export async function addItemKeyword(itemId: string, name: string, source: 'manual' | 'suggested' = 'manual', where?: KeywordWhere) {
   const keywordId = await ensureKeyword(name);
   // New keywords are not on maps until you choose them (🗺).
   const r = await sb().from('item_keywords').upsert({ item_id: itemId, keyword_id: keywordId, source, show_on_map: false }, { onConflict: 'item_id,keyword_id', ignoreDuplicates: true });
   if (r.error) throw new Error(r.error.message);
   dictCache = null;
   await dropSuggestion(itemId, normTerm(name));
+  // Remember where it comes from: the place you selected, or the first place it appears.
+  if (where?.context) await saveWhere(itemId, keywordId, where, false);
+  else {
+    const found = await locateKeyword(itemId, name).catch(() => null);
+    if (found) await saveWhere(itemId, keywordId, found, true);
+  }
   return keywordId;
 }
 
@@ -146,11 +222,15 @@ export async function removeItemKeyword(id: string) {
 }
 
 /** Items (and highlights) that carry a keyword. */
-export async function itemsWithKeyword(keywordId: string): Promise<(MapItem & { important: boolean })[]> {
-  const rows = must<{ important: boolean; knowledge_items: MapItem | null }[]>(
-    await sb().from('item_keywords').select('important, knowledge_items(id, item_type, title, created_at, updated_at, deleted_at)').eq('keyword_id', keywordId),
+export type KeywordUse = MapItem & { important: boolean; context: string; page_number: number | null; anchor: { file_id?: string } & Record<string, unknown> };
+
+export async function itemsWithKeyword(keywordId: string): Promise<KeywordUse[]> {
+  const rows = must<{ important: boolean; context?: string; page_number?: number | null; anchor?: Record<string, unknown>; knowledge_items: MapItem | null }[]>(
+    await sb().from('item_keywords').select('*, knowledge_items(id, item_type, title, created_at, updated_at, deleted_at)').eq('keyword_id', keywordId),
   );
-  return rows.filter((r) => r.knowledge_items && !r.knowledge_items.deleted_at).map((r) => ({ ...r.knowledge_items!, important: r.important }));
+  return rows
+    .filter((r) => r.knowledge_items && !r.knowledge_items.deleted_at)
+    .map((r) => ({ ...r.knowledge_items!, important: r.important, context: r.context ?? '', page_number: r.page_number ?? null, anchor: (r.anchor ?? {}) as KeywordUse['anchor'] }));
 }
 
 export async function setMapHidden(itemId: string, hidden: boolean) {
@@ -350,7 +430,7 @@ export async function connectionSuggestions(ids?: string[], minShared = 1): Prom
   let kws: ItemKeyword[];
   if (ids) kws = await keywordsForItems(ids);
   else {
-    const rows = must<IkRow[]>(await sb().from('item_keywords').select('id, item_id, keyword_id, source, important, show_on_map, keywords(name, color)').limit(20000));
+    const rows = must<IkRow[]>(await sb().from('item_keywords').select('*, keywords(name, color)').limit(20000));
     kws = rows.map(flat);
   }
   const itemSet = [...new Set(kws.map((k) => k.item_id))];

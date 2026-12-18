@@ -81,7 +81,7 @@ export function NodeDetails({ node, item, onMap, a }: { node: GNode; item: MapIt
   );
   return (
     <PanelShell title={title} onClose={a.onClose}>
-      {node.kind === 'keyword' && <KeywordBody keywordId={node.keywordId!} onMap={onMap} a={a} />}
+      {node.kind === 'keyword' && <KeywordBody keywordId={node.keywordId!} keywordName={node.title} onMap={onMap} a={a} />}
       {node.kind === 'item' && item && (item.item_type === 'highlight' ? <HighlightBody item={item} onMap={onMap} a={a} /> : <DocumentBody item={item} onMap={onMap} a={a} />)}
       {node.kind === 'custom' && <CustomBody node={node} a={a} />}
 
@@ -258,24 +258,31 @@ function HighlightBody({ item, onMap, a }: { item: MapItem; onMap: Set<string>; 
   );
 }
 
-function KeywordBody({ keywordId, onMap, a }: { keywordId: string; onMap: Set<string>; a: NodeActions }) {
+function KeywordBody({ keywordId, keywordName, onMap, a }: { keywordId: string; keywordName: string; onMap: Set<string>; a: NodeActions }) {
   const { data: items = [], isPending } = useKeywordItems(keywordId);
   const docs = items.filter((i) => i.item_type !== 'highlight');
   const hls = items.filter((i) => i.item_type === 'highlight');
   const missing = items.filter((i) => !onMap.has(i.id));
   const row = (i: (typeof items)[number]) => (
-    <li key={i.id} className="flex items-start gap-1.5">
-      <span>{ITEM_ICON[i.item_type]}</span>
-      <Link href={itemHref(i.item_type, i.id)} className="min-w-0 flex-1 text-ink hover:underline">
-        <span className="line-clamp-2">
-          {i.important && '★ '}
-          {i.title}
-        </span>
-      </Link>
-      {onMap.has(i.id) ? <span className="text-[11px] text-muted">on map</span> : (
-        <button type="button" className="text-xs text-accent hover:underline" onClick={() => a.onAddItems([i.id])}>
-          + map
-        </button>
+    <li key={i.id}>
+      <div className="flex items-start gap-1.5">
+        <span>{ITEM_ICON[i.item_type]}</span>
+        <Link href={itemHref(i.item_type, i.id)} className="min-w-0 flex-1 text-ink hover:underline">
+          <span className="line-clamp-2">
+            {i.important && '★ '}
+            {i.title}
+          </span>
+        </Link>
+        {onMap.has(i.id) ? <span className="text-[11px] text-muted">on map</span> : (
+          <button type="button" className="text-xs text-accent hover:underline" onClick={() => a.onAddItems([i.id])}>
+            + map
+          </button>
+        )}
+      </div>
+      {i.context && (
+        <Link href={kn.keywordHref({ ...i, name: keywordName }, i.item_type, i.id)} className="ml-6 mt-0.5 block text-[12px] leading-snug text-muted hover:text-ink" title="Open the original place">
+          “{i.context}”{i.page_number ? <span className="text-accent"> · p. {i.page_number} ↗</span> : <span className="text-accent"> ↗</span>}
+        </Link>
       )}
     </li>
   );
@@ -288,7 +295,7 @@ function KeywordBody({ keywordId, onMap, a }: { keywordId: string; onMap: Set<st
         <Spinner />
       ) : (
         <>
-          <Group title={`Documents (${docs.length})`}>{docs.length ? <ul className="space-y-1">{docs.map(row)}</ul> : <p className="text-xs text-muted">None.</p>}</Group>
+          <Group title={`Where “${keywordName}” appears (${docs.length})`}>{docs.length ? <ul className="space-y-2">{docs.map(row)}</ul> : <p className="text-xs text-muted">None.</p>}</Group>
           <Group title={`Knowledge Highlights (${hls.length})`}>{hls.length ? <ul className="space-y-1">{hls.map(row)}</ul> : <p className="text-xs text-muted">None.</p>}</Group>
           {missing.length > 0 && (
             <Button size="sm" className="w-full" onClick={() => a.onAddItems(missing.map((i) => i.id))}>
@@ -369,6 +376,16 @@ export function EdgeDetails({
       <Group title="Why they are connected">
         <p className="text-ink">{edge.reason}</p>
       </Group>
+      {edge.ik?.context && edge.itemIds?.[0] && (
+        <Group title="Original place">
+          <Link href={kn.keywordHref(edge.ik, edge.itemType ?? 'page', edge.itemIds[0])} className="block rounded-lg bg-surface-2 p-2.5 text-ink hover:bg-surface-2/70">
+            <span className="block text-[13px] leading-snug">“{edge.ik.context}”</span>
+            <span className="mt-1 inline-flex items-center gap-1 text-xs text-accent">
+              Open {edge.ik.page_number ? `at page ${edge.ik.page_number}` : 'the document'} <ExternalLink className="h-3 w-3" />
+            </span>
+          </Link>
+        </Group>
+      )}
       {edge.kind === 'suggestion' && (
         <div className="flex gap-1.5">
           <Button size="sm" className="flex-1" onClick={onRejectSuggestion}>
